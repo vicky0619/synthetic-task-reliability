@@ -1,6 +1,6 @@
 import pytest
 
-from estimate_budget import estimate, planned_trials
+from estimate_budget import count_missing_pairs, estimate, planned_trials
 
 RUN = {"trials": {"tb2": 3, "terminalworld": 2, "nemotron": 1},
        "planned_tasks": {"tb2": 89, "terminalworld": 100, "nemotron": 300},
@@ -50,3 +50,28 @@ def test_model_without_rows_or_proxy_has_no_data():
     models = {**MODELS, "lonely": {"model_name": "z", "usd_per_mtok_in": 1.0, "usd_per_mtok_out": 1.0}}
     r = next(x for x in estimate([row()], RUN, models) if x["model"] == "lonely")
     assert r["llm_usd"] is None and r["sandbox_usd"] is None
+
+
+def test_missing_pairs_counts_unpiloted_sets_and_no_data_models():
+    # small and mid (via proxy) only have tb2; nop has no rows: 3 models x 3 sets - 2 done = 7
+    results = estimate([row()], RUN, MODELS)
+    assert count_missing_pairs(results, RUN, MODELS) == 7
+
+
+def test_missing_pairs_zero_when_everything_estimated():
+    run = {**RUN, "planned_tasks": {"tb2": 89}}
+    rows = [row(), row(model="nop", tokens_in=None, tokens_out=None, passed=0)]
+    results = estimate(rows, run, MODELS)
+    assert count_missing_pairs(results, run, MODELS) == 0
+
+
+def test_unknown_task_set_raises_value_error_naming_it():
+    bad = {**row(), "task_set": "mystery"}
+    with pytest.raises(ValueError, match="mystery"):
+        estimate([bad], RUN, MODELS)
+
+
+def test_missing_price_key_raises_value_error_naming_model_and_key():
+    models = {"small": {"model_name": "x", "usd_per_mtok_in": 1.0}}
+    with pytest.raises(ValueError, match="small.*usd_per_mtok_out"):
+        estimate([row()], RUN, models)

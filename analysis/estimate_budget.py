@@ -10,6 +10,9 @@ NOTE = ("Note: n_input_tokens includes cached tokens, so llm_usd is a slight ove
 
 
 def planned_trials(run_cfg, task_set):
+    for key in ("planned_tasks", "trials"):
+        if task_set not in run_cfg[key]:
+            raise ValueError(f"task_set {task_set!r} is missing from {key} in run config")
     return run_cfg["planned_tasks"][task_set] * run_cfg["trials"][task_set]
 
 
@@ -18,7 +21,7 @@ def _mean(rows, key):
     return sum(vals) / len(vals) if vals else None
 
 
-def _estimate_one(model, cfg, task_set, rows, run_cfg, models):
+def _estimate_one(model, cfg, task_set, rows, run_cfg):
     own = [r for r in rows if r["model"] == model and r["task_set"] == task_set]
     proxy = cfg.get("proxy")
     src = own or [r for r in rows if proxy and r["model"] == proxy and r["task_set"] == task_set]
@@ -31,6 +34,9 @@ def _estimate_one(model, cfg, task_set, rows, run_cfg, models):
     elif mean_in is None or mean_out is None:
         llm = None
     else:
+        for key in ("usd_per_mtok_in", "usd_per_mtok_out"):
+            if key not in cfg:
+                raise ValueError(f"model {model!r} is missing {key} in models config")
         llm = n * (mean_in * cfg["usd_per_mtok_in"] + mean_out * cfg["usd_per_mtok_out"]) / 1e6
     sandbox = None if mean_wall is None else n * mean_wall / 3600 * run_cfg["sandbox_usd_per_hour"]
     return {"model": model, "task_set": task_set, "n_pilot": len(own),
@@ -49,8 +55,15 @@ def estimate(rows, run_cfg, models):
                         "mean_tokens_in": None, "mean_tokens_out": None, "planned_trials": None,
                         "llm_usd": None, "sandbox_usd": None})
         for ts in sets:
-            out.append(_estimate_one(model, cfg, ts, rows, run_cfg, models))
+            out.append(_estimate_one(model, cfg, ts, rows, run_cfg))
     return out
+
+
+def count_missing_pairs(results, run_cfg, models):
+    """Number of expected (model, task_set) pairs without a complete cost estimate."""
+    done = {(r["model"], r["task_set"]) for r in results
+            if r["llm_usd"] is not None and r["sandbox_usd"] is not None}
+    return sum((m, ts) not in done for m in models for ts in run_cfg["planned_tasks"])
 
 
 def _num(v):
@@ -95,6 +108,9 @@ def main(argv=None):
     credit = run_cfg["credit_usd"]
     print(f"\nTotal inference: ${llm:.2f} of ${credit['inference']} credit")
     print(f"Total sandbox:   ${sandbox:.2f} of ${credit['sandbox']} credit")
+    missing = count_missing_pairs(results, run_cfg, models)
+    if missing:
+        print(f"WARNING: {missing} model/set pairs have no estimate; total is a lower bound.")
     print(NOTE)
 
 
