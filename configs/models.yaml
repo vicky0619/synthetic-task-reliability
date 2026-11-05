@@ -1,0 +1,8 @@
+nop: {agent: nop}
+# <alias>:
+#   model_name: <LiteLLM slug>
+#   api_base: <optional>
+#   model_info: {max_input_tokens: <n>, max_output_tokens: <n>}   # Babel models
+#   usd_per_mtok_in: <price>
+#   usd_per_mtok_out: <price>
+#   proxy: <piloted alias, only for models not in the pilot>

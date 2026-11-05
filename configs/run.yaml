@@ -1,0 +1,11 @@
+environment: {type: modal}   # confirmed in Task 8
+n_concurrent_trials: 4
+retry: {max_retries: 2}
+agent:
+  name: terminus-2
+  max_turns: 100
+  override_timeout_sec: 1800
+trials: {tb2: 3, terminalworld: 2, nemotron: 1}
+planned_tasks: {tb2: 89, terminalworld: 100, nemotron: 300}
+credit_usd: {inference: 0, sandbox: 0}   # set in Task 8
+sandbox_usd_per_hour: 0.0   # set in Task 8
