@@ -2,8 +2,12 @@
 # Serve one open-source model with vLLM's OpenAI-compatible server.
 # Usage: sbatch --gres=gpu:L40S:<n> serve_model.sbatch <hf-id> <port>
 #   <n> is also used as --tensor-parallel-size (read from SLURM_GPUS_ON_NODE).
-# Optional env: REASONING_PARSER (e.g. qwen3), EXTRA_VLLM_ARGS.
+# Optional env: REASONING_PARSER (e.g. qwen3), EXTRA_VLLM_ARGS (pass with --export=ALL,VAR=...).
+# Run sbatch from a directory that contains a logs/ subdirectory (mkdir -p logs): the
+# --output path below is relative to the submit directory and Slurm does not create it.
 #SBATCH --job-name=serve
+#SBATCH --output=logs/%x-%j.out
+#SBATCH --requeue
 # The 'general' partition only admits QoS 'normal', which the gneubig account does not
 # have, so this uses the preempt partition (jobs may be preempted with a 2 min grace).
 #SBATCH --account=gneubig
@@ -16,7 +20,7 @@ set -euo pipefail
 
 HF_ID="${1:?usage: serve_model.sbatch <hf-id> <port>}"
 PORT="${2:?usage: serve_model.sbatch <hf-id> <port>}"
-TP="${SLURM_GPUS_ON_NODE:-1}"
+TP="${SLURM_GPUS_ON_NODE:?SLURM_GPUS_ON_NODE is unset; submit with --gres=gpu:L40S:<n>}"
 VLLM_VERSION="0.33.0"
 
 # Home is nearly full on Babel, so weights, venv and caches go to /data/user_data.

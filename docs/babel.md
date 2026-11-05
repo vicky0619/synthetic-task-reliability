@@ -11,6 +11,34 @@ Terminus-2 runs in the Harbor process on the laptop, so each model server on Bab
 - **Tunnel:** use a dedicated connection, `ssh -f -N -o ControlPath=none -o ControlMaster=no -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -L <port>:<node>:<port> babel`. A tunnel through the shared ControlMaster connection died when the master timed out (`ControlPersist 10m`), which broke the first Harbor run with a connection error.
 - Hugging Face check: all four IDs return 200 and none is gated, except that `Qwen/Qwen3-Coder-30B` returns 401 (no such repo). The correct ID is `Qwen/Qwen3-Coder-30B-A3B-Instruct`.
 
+## Start a server
+
+The repo is not cloned on Babel, so the script lives in `~/synthetic-task-reliability/` there. To refresh it after a change in the repo, run from the repo root: `scp scripts/babel/serve_model.sbatch babel:synthetic-task-reliability/`. Create the log directory once: `ssh babel 'mkdir -p ~/synthetic-task-reliability/logs'`. Submit one job at a time from that directory (the script writes `logs/<job-name>-<jobid>.out` relative to it). The job name sets the log file name.
+
+```bash
+ssh babel 'cd ~/synthetic-task-reliability && sbatch --job-name=serve-qwen3-8b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=qwen3 serve_model.sbatch Qwen/Qwen3-8B 8001'
+ssh babel 'cd ~/synthetic-task-reliability && sbatch --job-name=serve-nemotron-terminal-8b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=qwen3 serve_model.sbatch nvidia/Nemotron-Terminal-8B 8002'
+ssh babel 'cd ~/synthetic-task-reliability && sbatch --job-name=serve-gpt-oss-20b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=openai_gptoss serve_model.sbatch openai/gpt-oss-20b 8003'
+ssh babel 'cd ~/synthetic-task-reliability && sbatch --job-name=serve-qwen3-coder-30b --gres=gpu:L40S:2 serve_model.sbatch Qwen/Qwen3-Coder-30B-A3B-Instruct 8004'
+```
+
+Cancel a server with `ssh babel 'scancel <jobid>'` for your own job ID only (never `scancel --me` if you have other jobs). If `--gres` is missing, the script exits with an error.
+
+Account and exposure notes:
+- `--account=gneubig` is what worked for the person who wrote this. Every teammate must confirm their own association with `sacctmgr show assoc user=$USER` and adjust the `#SBATCH --account/--qos` lines if it differs.
+- The server binds `0.0.0.0` and has no API key, so anyone on the Babel cluster network can reach it while it runs. Do not leave servers running idle.
+
+## Open the tunnel
+
+1. Find the node: `ssh babel 'squeue --me -o "%i %j %T %N"'` (state must be `RUNNING`).
+2. Wait for readiness and read the real port: `ssh babel 'grep -E "SERVING_PORT|startup complete" ~/synthetic-task-reliability/logs/<job-name>-<jobid>.out'`. `SERVING_PORT=` can be higher than the requested port if that port was taken on the node.
+3. Open the tunnel, using the local port from `configs/models.yaml` (8001 to 8004) and the node and `SERVING_PORT` from steps 1 and 2:
+   `ssh -o ControlPath=none -o ExitOnForwardFailure=yes -N -L <models.yaml port>:<node>:<SERVING_PORT> babel`
+   Add `-f` to run it in the background. The local port stays as `models.yaml` has it even if the remote port shifted.
+4. Check it: `curl localhost:<models.yaml port>/v1/models` should list the model ID.
+
+Preemption: the job runs on the preempt partition with `--requeue`. If it is preempted, it restarts on a different node and possibly a different port, so the tunnel must be closed and reopened with the new node and `SERVING_PORT`. Harbor trials running during the outage fail with connection errors and must be rerun.
+
 ## Per-model outcome
 
 | Alias | HF ID | GPUs | Port | Reasoning parser | Queue time | Loaded GPU memory | Result |
@@ -30,4 +58,5 @@ Memory is near 42 GB because vLLM reserves 90% of the GPU for KV cache by defaul
 - Pilot task: `tw_39289` instead of the first line of `tasks/pilot_terminalworld.txt`, which does not build on this Mac.
 - No model needed a license or gate.
 - Not tested: Terminus-2 with the other three models, long contexts (32768 is the served limit), concurrent requests.
+- **Open item:** `max_output_tokens: 4096` may truncate Nemotron-Terminal-8B (long thinking). It must be tested through Terminus-2 before the Week 2 runs, along with gpt-oss-20b and Qwen3-Coder-30B, which have only had a plain chat completion.
 - All jobs were cancelled and tunnels closed at the end of the task.

@@ -8,24 +8,28 @@ nop: {agent: nop}
 #   proxy: <piloted alias, only for models not in the pilot>
 
 # Babel-served open models (vLLM on Babel, reached through an SSH tunnel; see docs/babel.md).
+# Verified through Terminus-2 (tw_39289). vLLM --reasoning-parser qwen3.
 qwen3-8b:
   model_name: openai/Qwen/Qwen3-8B
   api_base: http://localhost:8001/v1
   model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+# Chat completion only, NOT yet run through Terminus-2. vLLM --reasoning-parser qwen3. 4096 output cap may truncate its long thinking.
 nemotron-terminal-8b:
   model_name: openai/nvidia/Nemotron-Terminal-8B
   api_base: http://localhost:8002/v1
   model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+# Chat completion only, NOT yet run through Terminus-2. vLLM --reasoning-parser openai_gptoss.
 gpt-oss-20b:
   model_name: openai/openai/gpt-oss-20b
   api_base: http://localhost:8003/v1
   model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+# Chat completion only, NOT yet run through Terminus-2. No reasoning parser (non-thinking model).
 qwen3-coder-30b:
   model_name: openai/Qwen/Qwen3-Coder-30B-A3B-Instruct
   api_base: http://localhost:8004/v1
