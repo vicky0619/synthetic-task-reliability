@@ -46,15 +46,15 @@ Notes:
 
 ## Does `collect_results.py` match real `result.json` files?
 
-Yes for the fields it reads, checked on all 30 pilot trials plus the smoke jobs.
+Yes for the fields it reads, checked on all 30 pilot trials plus the smoke jobs (after the `task_id` fix below).
 - `verifier_result.rewards.reward` is where the reward is (0.0 for every nop trial).
 - `agent_result` exists for trials that reached the agent phase; for `nop` all its fields (`n_input_tokens`, `n_output_tokens`, `cost_usd`) are `null`, giving empty cells. It is `null` when the build failed, which the collector handles.
 - `exception_info` is a dict with `exception_type` and `exception_message` on failure, else `null`. Build failures have `verifier_result: null` and land in the errors CSV with the right type.
 - Unfinished count was 0 once jobs completed.
 
-Problems found (collector not changed, as instructed):
-1. **`task_id` can differ from the task directory name.** The collector uses `task_name`, which Harbor takes from `name` in `task.toml` when present. `tw_522753` has `name = "terminalworld/522753"`, so its row has `task_id = terminalworld/522753`, not `tw_522753` as in `tasks/pilot_terminalworld.txt`. Two other TerminalWorld tasks also carry a name (`TerminalWorld/449421`, `terminalworld/split-mp3-cddb-126420`). Joining results to task lists or hand labels by ID will silently drop these. Fix by using the basename of `task_id.path`, or by normalising names in the task rewrite.
-2. **`wall_time` includes image build.** It is `finished_at - started_at` of the trial, which includes `environment_setup`; for nop on Nemotron it is dominated by build. Cost and time analysis should subtract `environment_setup` or use `agent_execution` timing.
+Problems found:
+1. **`task_id` differed from the task directory name (fixed).** Harbor sets `task_name` from `name` in `task.toml` when present, so `tw_522753` was collected as `terminalworld/522753`. `scripts/collect_results.py` now uses the basename of `config.task.path` and falls back to `task_name` when no path is present (TB2 stores the bare task name there). After re-collecting, all 30 task IDs in `results/smoke_nop.csv` and `results/smoke_nop.errors.csv` appear in `tasks/pilot_*.txt`.
+2. **`wall_time` includes image build time (open, by design).** It is `finished_at - started_at` of the trial, which includes `environment_setup`; for nop on Nemotron it is dominated by build. Cost and time analysis should subtract `environment_setup` or use `agent_execution` timing.
 3. Retries (`max_retries: 2`) never appeared in the final job directories, so retry handling was not exercised.
 
 ## Operational notes

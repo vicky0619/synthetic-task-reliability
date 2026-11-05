@@ -5,7 +5,7 @@ from collect_results import collect_job
 
 
 def write_trial(job_dir, trial_name, task="x", reward=None, rewards=None, tokens=(None, None),
-                cost=None, seconds=10, start="2026-11-05T10:00:00Z", exception=None):
+                cost=None, seconds=10, start="2026-11-05T10:00:00Z", exception=None, task_path=None):
     """Create job_dir/<trial_name>/result.json shaped like Harbor's TrialResult."""
     started = datetime.fromisoformat(start.replace("Z", "+00:00"))
     if rewards is None and reward is not None:
@@ -18,6 +18,8 @@ def write_trial(job_dir, trial_name, task="x", reward=None, rewards=None, tokens
         "verifier_result": {"rewards": rewards} if rewards is not None else None,
         "exception_info": {"exception_type": exception} if exception else None,
     }
+    if task_path is not None:
+        result["config"] = {"task": {"path": task_path}}
     d = job_dir / trial_name
     d.mkdir()
     (d / "result.json").write_text(json.dumps(result))
@@ -92,3 +94,19 @@ def test_missing_tokens_and_cost_stay_blank_not_zero(tmp_path):
     write_trial(d, "t", task="x", reward=0, tokens=(None, None), cost=None)
     row = collect_job(d)[0][0]
     assert row["tokens_in"] is None and row["tokens_out"] is None and row["cost"] is None
+
+
+def test_task_id_is_basename_of_config_task_path_not_task_name(tmp_path):
+    d = job(tmp_path)
+    write_trial(d, "t1__a", task="terminalworld/522753", reward=0,
+                task_path="data/tasks/terminalworld/tw_522753")
+    write_trial(d, "t2__a", task="terminalworld/522753", reward=None, exception="RuntimeError",
+                task_path="data/tasks/terminalworld/tw_522753", start="2026-11-05T11:00:00Z")
+    rows, errors, _ = collect_job(d)
+    assert rows[0]["task_id"] == "tw_522753" and errors[0]["task_id"] == "tw_522753"
+
+
+def test_task_id_falls_back_to_task_name_without_a_task_path(tmp_path):
+    d = job(tmp_path)
+    write_trial(d, "t1__a", task="cancel-async-tasks", reward=0)
+    assert collect_job(d)[0][0]["task_id"] == "cancel-async-tasks"

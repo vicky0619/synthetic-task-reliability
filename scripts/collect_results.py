@@ -25,6 +25,12 @@ def _time(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
 
 
+def _task_id(d):
+    """Task ID as listed in tasks/*.txt: basename of config.task.path, else task_name."""
+    path = ((d.get("config") or {}).get("task") or {}).get("path")
+    return Path(path).name if path else d.get("task_name")
+
+
 def collect_job(job_dir: Path):
     task_set, model, _tier = job_dir.name.split("__")
     results, unfinished = [], 0
@@ -41,7 +47,7 @@ def collect_job(job_dir: Path):
 
     rows, errors, seen = [], [], {}
     for d in sorted(results, key=start_key):
-        task = d.get("task_name")
+        task = _task_id(d)
         rewards = (d.get("verifier_result") or {}).get("rewards") or {}
         if rewards.get("reward") is None:
             exc = (d.get("exception_info") or {}).get("exception_type") or "NoReward"
