@@ -1,0 +1,22 @@
+job_name: terminalworld__nop__pilot
+n_attempts: 1
+n_concurrent_trials: 4
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: nop
+datasets:
+- path: data/tasks/terminalworld
+  task_names:
+  - tw_165299
+  - tw_39289
+  - tw_474864
+  - tw_479372
+  - tw_486982
+  - tw_507605
+  - tw_522753
+  - tw_717308
+  - tw_744060
+  - tw_768161

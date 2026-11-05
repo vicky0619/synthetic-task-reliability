@@ -1,0 +1,23 @@
+job_name: tb2__nop__pilot
+n_attempts: 1
+n_concurrent_trials: 4
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: nop
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - cancel-async-tasks
+  - custom-memory-heap-crash
+  - model-extraction-relu-logits
+  - polyglot-c-py
+  - polyglot-rust-c
+  - protein-assembly
+  - pypi-server
+  - pytorch-model-recovery
+  - query-optimize
+  - torch-tensor-parallelism
