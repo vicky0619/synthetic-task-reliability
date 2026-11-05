@@ -1,0 +1,15 @@
+[project]
+name = "synthetic-task-reliability"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "harbor[modal,sail]==0.25.0",
+    "tomlkit",
+    "pyyaml",
+    "huggingface_hub",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts", "analysis"]
+testpaths = ["tests"]

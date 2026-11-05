@@ -1,0 +1,7 @@
+#!/bin/sh
+# Reject LLM attribution lines in commit messages.
+if grep -Eiq '^co-authored-by:|generated (with|by).*(claude|codex|gpt|llm|ai\b)' "$1"; then
+    echo "commit-msg: LLM attribution is not allowed in commit messages" >&2
+    exit 1
+fi
+exit 0
