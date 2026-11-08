@@ -8,9 +8,9 @@
 #SBATCH --job-name=serve
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --requeue
-# The 'general' partition only admits QoS 'normal', which the gneubig account does not
-# have, so this uses the preempt partition (jobs may be preempted with a 2 min grace).
-#SBATCH --account=gneubig
+# Pass your own Slurm account on the command line: sbatch --account=<your-account> ...
+# (find it with: sacctmgr show assoc user=$USER). The preempt partition is used because
+# 'general' admits only QoS 'normal'; preempt jobs may be killed with a 2 min grace.
 #SBATCH --partition=preempt
 #SBATCH --qos=preempt_qos
 #SBATCH --time=2-00:00:00

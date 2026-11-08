@@ -42,7 +42,7 @@ Notes:
 - `nemotron__nop__smoke` (easy__data_querying_task_3238): reward 0.0, 83 s end to end.
 - `terminalworld__nop__smoke` (tw_165299): failed to build natively (`arch`).
 - `tb2__nop__smoke` (cancel-async-tasks): reward 0.0, 23 s.
-- `terminalworld__oracle__smoke` (tw_165299, with `DOCKER_DEFAULT_PLATFORM=linux/amd64`): `pass=1`, so the rewritten `task.toml`, build, verifier and collector work together. Natively this task cannot build on this machine.
+- `terminalworld__oracle__smoke` (tw_165299, with `DOCKER_DEFAULT_PLATFORM=linux/amd64`): `pass=1`, so the rewritten `task.toml`, build, verifier and collector work together. Natively it cannot build on arm64 (no arm64 package).
 
 ## Does `collect_results.py` match real `result.json` files?
 
@@ -61,4 +61,4 @@ Problems found:
 
 - `--config` plus `-n 2 -e docker` overrides the YAML's `environment.type: modal` and concurrency correctly.
 - Two `harbor run` processes on the same job name corrupt the job directory. I hit this once, killed everything, deleted `jobs/*__nop__pilot`, and re-ran cleanly.
-- Disk free stayed between 12 and 38 GB, never below 8 GB. I removed only the pulled `alexgshaw/*` TB2 images after the TB2 job and the containers and networks of the killed run.
+- Disk free stayed between 12 and 38 GB, never below 8 GB. The pulled `alexgshaw/*` TB2 images were removed after the TB2 job, along with the containers and networks of the killed run.
