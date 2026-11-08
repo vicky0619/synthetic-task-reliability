@@ -87,3 +87,11 @@ def test_missing_pairs_ignores_public_sets():
     results = [dict(model="k", task_set=ts, llm_usd=1.0, sandbox_usd=1.0)
                for ts in ("terminalworld", "nemotron")]
     assert count_missing_pairs(results, RUN, models) == 0
+
+
+def test_unknown_public_set_raises_value_error_naming_model_and_set():
+    models = {"k": {"model_name": "x", "public_sets": ["tb-2"]}}
+    with pytest.raises(ValueError, match="k.*tb-2"):
+        estimate([row()], RUN, models)
+    with pytest.raises(ValueError, match="k.*tb-2"):
+        count_missing_pairs([], RUN, models)

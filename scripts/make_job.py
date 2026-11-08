@@ -52,6 +52,10 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids):
 
 def wanted_pairs(models, aliases):
     """(alias, task_set) pairs to run, leaving out sets a model takes from public data."""
+    for a in aliases:
+        for ts in models[a].get("public_sets", []):
+            if ts not in TASK_SETS:
+                raise ValueError(f"model {a!r} lists unknown task set {ts!r} in public_sets")
     return [(a, ts) for a in aliases for ts in TASK_SETS
             if ts not in models[a].get("public_sets", [])]
 
@@ -66,7 +70,7 @@ def main():
     aliases = args.models.split(",") if args.models else list(models)
     out_dir = ROOT / "configs/jobs"
     out_dir.mkdir(exist_ok=True)
-    wanted = wanted_pairs(models, aliases)
+    wanted = set(wanted_pairs(models, aliases))
     for alias in aliases:
         for task_set in TASK_SETS:
             if (alias, task_set) not in wanted:

@@ -68,3 +68,9 @@ def test_job_name_format_and_schema():
 def test_alias_with_separator_is_rejected():
     with pytest.raises(ValueError):
         build_job("a__b", "tb2", "pilot", RUN, {"a__b": MODELS["m1"]}, ["t"])
+
+
+def test_wanted_pairs_rejects_unknown_public_set():
+    models = {"k": {"model_name": "x", "public_sets": ["tb-2"]}}
+    with pytest.raises(ValueError, match="k.*tb-2"):
+        wanted_pairs(models, ["k"])

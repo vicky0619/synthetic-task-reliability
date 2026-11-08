@@ -45,12 +45,20 @@ def _estimate_one(model, cfg, task_set, rows, run_cfg):
             "planned_trials": n, "llm_usd": llm, "sandbox_usd": sandbox}
 
 
+def _public_sets(model, cfg, run_cfg):
+    public = cfg.get("public_sets", [])
+    for ts in public:
+        if ts not in run_cfg["planned_tasks"]:
+            raise ValueError(f"model {model!r} lists unknown task set {ts!r} in public_sets")
+    return public
+
+
 def estimate(rows, run_cfg, models):
     out = []
     for model, cfg in models.items():
         proxy = cfg.get("proxy")
         sets = sorted({r["task_set"] for r in rows if r["model"] in (model, proxy)})
-        public = cfg.get("public_sets", [])
+        public = _public_sets(model, cfg, run_cfg)
         if not sets:
             out.append({"model": model, "task_set": None, "n_pilot": 0, "pass_rate": None,
                         "mean_tokens_in": None, "mean_tokens_out": None, "planned_trials": None,
@@ -67,7 +75,7 @@ def count_missing_pairs(results, run_cfg, models):
     done = {(r["model"], r["task_set"]) for r in results
             if r["llm_usd"] is not None and r["sandbox_usd"] is not None}
     return sum((m, ts) not in done for m, cfg in models.items() for ts in run_cfg["planned_tasks"]
-               if ts not in cfg.get("public_sets", []))
+               if ts not in _public_sets(m, cfg, run_cfg))
 
 
 def _num(v):
