@@ -1,6 +1,7 @@
 """Generate Harbor job configs (configs/jobs/<task_set>__<alias>__<tier>.yaml)
-from the shared run config, so limits are identical across models and task sets.
-API keys never go in configs; pass them with `harbor run --env-file .env`."""
+from the shared run config. No turn or timeout limits are set: Terminus-2 defaults and
+each task's own timeout apply, to match the public TB2 runs. Models can list `public_sets`
+in configs/models.yaml; no job is written for those task sets. API keys never go in configs; pass them with `harbor run --env-file .env`."""
 import argparse
 from pathlib import Path
 
@@ -28,16 +29,16 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids):
     if model.get("agent") == "nop":
         agent = {"name": "nop"}
     else:
-        kwargs = {"max_turns": agent_cfg["max_turns"]}
+        kwargs = {}
         for key in ("api_base", "model_info"):
             if key in model:
                 kwargs[key] = model[key]
         agent = {
             "name": agent_cfg["name"],
             "model_name": model["model_name"],
-            "override_timeout_sec": agent_cfg["override_timeout_sec"],
-            "kwargs": kwargs,
         }
+        if kwargs:
+            agent["kwargs"] = kwargs
     return {
         "job_name": f"{task_set}__{alias}__{tier}",
         "n_attempts": 1 if tier == "pilot" else run_cfg["trials"][task_set],
@@ -47,6 +48,12 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids):
         "agents": [agent],
         "datasets": [{**DATASETS[task_set], "task_names": list(task_ids)}],
     }
+
+
+def wanted_pairs(models, aliases):
+    """(alias, task_set) pairs to run, leaving out sets a model takes from public data."""
+    return [(a, ts) for a in aliases for ts in TASK_SETS
+            if ts not in models[a].get("public_sets", [])]
 
 
 def main():
@@ -59,8 +66,12 @@ def main():
     aliases = args.models.split(",") if args.models else list(models)
     out_dir = ROOT / "configs/jobs"
     out_dir.mkdir(exist_ok=True)
+    wanted = wanted_pairs(models, aliases)
     for alias in aliases:
         for task_set in TASK_SETS:
+            if (alias, task_set) not in wanted:
+                print(f"skipped {task_set}__{alias}: results come from public data")
+                continue
             name = f"pilot_{task_set}" if args.tier == "pilot" else task_set
             ids = (ROOT / "tasks" / f"{name}.txt").read_text().split()
             job = build_job(alias, task_set, args.tier, run_cfg, models, ids)

@@ -75,3 +75,15 @@ def test_missing_price_key_raises_value_error_naming_model_and_key():
     models = {"small": {"model_name": "x", "usd_per_mtok_in": 1.0}}
     with pytest.raises(ValueError, match="small.*usd_per_mtok_out"):
         estimate([row()], RUN, models)
+
+
+def test_public_set_gets_no_row_even_with_proxy_rows():
+    models = {**MODELS, "mid": {**MODELS["mid"], "public_sets": ["tb2"]}}
+    assert not [x for x in estimate([row()], RUN, models) if x["model"] == "mid" and x["task_set"] == "tb2"]
+
+
+def test_missing_pairs_ignores_public_sets():
+    models = {"k": {"model_name": "x", "public_sets": ["tb2"]}}
+    results = [dict(model="k", task_set=ts, llm_usd=1.0, sandbox_usd=1.0)
+               for ts in ("terminalworld", "nemotron")]
+    assert count_missing_pairs(results, RUN, models) == 0

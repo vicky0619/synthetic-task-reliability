@@ -50,11 +50,14 @@ def estimate(rows, run_cfg, models):
     for model, cfg in models.items():
         proxy = cfg.get("proxy")
         sets = sorted({r["task_set"] for r in rows if r["model"] in (model, proxy)})
+        public = cfg.get("public_sets", [])
         if not sets:
             out.append({"model": model, "task_set": None, "n_pilot": 0, "pass_rate": None,
                         "mean_tokens_in": None, "mean_tokens_out": None, "planned_trials": None,
                         "llm_usd": None, "sandbox_usd": None})
         for ts in sets:
+            if ts in public:
+                continue
             out.append(_estimate_one(model, cfg, ts, rows, run_cfg))
     return out
 
@@ -63,7 +66,8 @@ def count_missing_pairs(results, run_cfg, models):
     """Number of expected (model, task_set) pairs without a complete cost estimate."""
     done = {(r["model"], r["task_set"]) for r in results
             if r["llm_usd"] is not None and r["sandbox_usd"] is not None}
-    return sum((m, ts) not in done for m in models for ts in run_cfg["planned_tasks"])
+    return sum((m, ts) not in done for m, cfg in models.items() for ts in run_cfg["planned_tasks"]
+               if ts not in cfg.get("public_sets", []))
 
 
 def _num(v):

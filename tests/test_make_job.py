@@ -1,23 +1,35 @@
 import pytest
 from harbor.models.job.config import JobConfig
 
-from make_job import TASK_SETS, build_job
+from make_job import TASK_SETS, build_job, wanted_pairs
 
 RUN = {"environment": {"type": "modal"}, "n_concurrent_trials": 4, "retry": {"max_retries": 2},
-       "agent": {"name": "terminus-2", "max_turns": 100, "override_timeout_sec": 1800},
+       "agent": {"name": "terminus-2"},
        "trials": {"tb2": 3, "terminalworld": 2, "nemotron": 1}}
 MODELS = {"nop": {"agent": "nop"},
           "m1": {"model_name": "fireworks_ai/x", "api_base": "https://h/v1",
                  "usd_per_mtok_in": 1, "usd_per_mtok_out": 2}}
 
 
-def test_limits_are_identical_across_task_sets():
-    jobs = [build_job("m1", s, "full", RUN, MODELS, ["t"]) for s in TASK_SETS]
-    agents = [j["agents"][0] for j in jobs]
-    assert all(a == agents[0] for a in agents)
-    assert agents[0]["kwargs"]["max_turns"] == 100
-    assert agents[0]["override_timeout_sec"] == 1800
-    assert agents[0]["kwargs"]["api_base"] == "https://h/v1"
+def test_no_turn_or_timeout_limits_are_emitted():
+    babel = {"b": {"model_name": "openai/x", "api_base": "http://localhost:8001/v1",
+                   "model_info": {"max_input_tokens": 32768, "max_output_tokens": 4096}}}
+    for task_set in TASK_SETS:
+        agent = build_job("b", task_set, "full", RUN, babel, ["t"])["agents"][0]
+        assert "override_timeout_sec" not in agent and "max_turns" not in agent["kwargs"]
+        assert set(agent["kwargs"]) == {"api_base", "model_info"}
+        agent = build_job("m1", task_set, "full", RUN, MODELS, ["t"])["agents"][0]
+        assert "override_timeout_sec" not in agent and "max_turns" not in agent.get("kwargs", {})
+    api = {"a": {"model_name": "fireworks_ai/x"}}
+    assert "kwargs" not in build_job("a", "tb2", "full", RUN, api, ["t"])["agents"][0]
+
+
+def test_wanted_pairs_skips_public_sets():
+    models = {"k": {"model_name": "x", "public_sets": ["tb2"]}, "m1": MODELS["m1"]}
+    pairs = wanted_pairs(models, ["k", "m1"])
+    assert ("k", "tb2") not in pairs
+    assert ("k", "nemotron") in pairs and ("m1", "tb2") in pairs
+    assert len(pairs) == 5
 
 
 def test_self_hosted_model_passes_model_info():

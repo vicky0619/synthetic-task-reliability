@@ -6,6 +6,8 @@ nop: {agent: nop}
 #   usd_per_mtok_in: <price>
 #   usd_per_mtok_out: <price>
 #   proxy: <piloted alias, only for models not in the pilot>
+#   public_sets: [<task_set>, ...]   # optional: results for these sets come from public data,
+#                                    # so no job is generated and no cost is estimated
 
 # Babel-served open models (vLLM on Babel, reached through an SSH tunnel; see docs/babel.md).
 # Verified through Terminus-2 (tw_39289). vLLM --reasoning-parser qwen3.
