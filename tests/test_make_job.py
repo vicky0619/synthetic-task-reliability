@@ -4,7 +4,7 @@ from harbor.models.job.config import JobConfig
 from make_job import TASK_SETS, build_job, wanted_pairs
 
 RUN = {"environment": {"type": "modal"}, "n_concurrent_trials": 4, "retry": {"max_retries": 2},
-       "agent": {"name": "terminus-2"},
+       "agent": {"name": "terminus-2", "kwargs": {"temperature": 0.7}},
        "trials": {"tb2": 3, "terminalworld": 2, "nemotron": 1}}
 MODELS = {"nop": {"agent": "nop"},
           "m1": {"model_name": "fireworks_ai/x", "api_base": "https://h/v1",
@@ -17,11 +17,17 @@ def test_no_turn_or_timeout_limits_are_emitted():
     for task_set in TASK_SETS:
         agent = build_job("b", task_set, "full", RUN, babel, ["t"])["agents"][0]
         assert "override_timeout_sec" not in agent and "max_turns" not in agent["kwargs"]
-        assert set(agent["kwargs"]) == {"api_base", "model_info"}
+        assert set(agent["kwargs"]) == {"api_base", "model_info", "temperature"}
         agent = build_job("m1", task_set, "full", RUN, MODELS, ["t"])["agents"][0]
         assert "override_timeout_sec" not in agent and "max_turns" not in agent.get("kwargs", {})
+
+
+def test_run_level_agent_kwargs_reach_every_llm_agent():
+    # Public TB2 runs used Harbor <= 0.1.44, where Terminus-2 defaulted to temperature 0.7.
     api = {"a": {"model_name": "fireworks_ai/x"}}
-    assert "kwargs" not in build_job("a", "tb2", "full", RUN, api, ["t"])["agents"][0]
+    assert build_job("a", "tb2", "full", RUN, api, ["t"])["agents"][0]["kwargs"] == {"temperature": 0.7}
+    no_kwargs = {**RUN, "agent": {"name": "terminus-2"}}
+    assert "kwargs" not in build_job("a", "tb2", "full", no_kwargs, api, ["t"])["agents"][0]
 
 
 def test_wanted_pairs_skips_public_sets():

@@ -1,6 +1,7 @@
 """Generate Harbor job configs (configs/jobs/<task_set>__<alias>__<tier>.yaml)
 from the shared run config. No turn or timeout limits are set: Terminus-2 defaults and
-each task's own timeout apply, to match the public TB2 runs. Models can list `public_sets`
+each task's own timeout apply, to match the public TB2 runs. Agent kwargs in run.yaml
+(such as temperature) go to every LLM agent. Models can list `public_sets`
 in configs/models.yaml; no job is written for those task sets. API keys never go in configs; pass them with `harbor run --env-file .env`."""
 import argparse
 from pathlib import Path
@@ -29,7 +30,7 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids):
     if model.get("agent") == "nop":
         agent = {"name": "nop"}
     else:
-        kwargs = {}
+        kwargs = dict(agent_cfg.get("kwargs", {}))
         for key in ("api_base", "model_info"):
             if key in model:
                 kwargs[key] = model[key]
