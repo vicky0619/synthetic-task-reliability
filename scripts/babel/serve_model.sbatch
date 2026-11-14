@@ -2,7 +2,8 @@
 # Serve one open-source model with vLLM's OpenAI-compatible server.
 # Usage: sbatch --gres=gpu:L40S:<n> serve_model.sbatch <hf-id> <port>
 #   <n> is also used as --tensor-parallel-size (read from SLURM_GPUS_ON_NODE).
-# Optional env: REASONING_PARSER (e.g. qwen3), EXTRA_VLLM_ARGS (pass with --export=ALL,VAR=...).
+# Optional env: REASONING_PARSER (e.g. qwen3), MAX_MODEL_LEN (default 32768),
+#   EXTRA_VLLM_ARGS (pass with --export=ALL,VAR=...).
 # Run sbatch from a directory that contains a logs/ subdirectory (mkdir -p logs): the
 # --output path below is relative to the submit directory and Slurm does not create it.
 #SBATCH --job-name=serve
@@ -31,7 +32,7 @@ export VLLM_CACHE_ROOT="${BASE}/vllm-cache"
 VENV="${BASE}/venv-vllm-${VLLM_VERSION}"
 mkdir -p "$HF_HOME" "$UV_CACHE_DIR" "$VLLM_CACHE_ROOT"
 
-echo "node=$(hostname) model=${HF_ID} port=${PORT} tp=${TP} vllm=${VLLM_VERSION}"
+echo "node=$(hostname) model=${HF_ID} port=${PORT} tp=${TP} vllm=${VLLM_VERSION} max_model_len=${MAX_MODEL_LEN:-32768}"
 nvidia-smi --query-gpu=name,memory.total --format=csv
 
 if [ ! -x "${VENV}/bin/vllm" ]; then
@@ -46,7 +47,7 @@ export PATH="${VENV}/bin:${PATH}"
 while ss -ltn | awk '{print $4}' | grep -q ":${PORT}$"; do PORT=$((PORT + 1)); done
 echo "SERVING_PORT=${PORT}"
 
-ARGS=(--served-model-name "$HF_ID" --max-model-len 32768 --port "$PORT"
+ARGS=(--served-model-name "$HF_ID" --max-model-len "${MAX_MODEL_LEN:-32768}" --port "$PORT"
       --host 0.0.0.0 --tensor-parallel-size "$TP")
 if [ -n "${REASONING_PARSER:-}" ]; then
   ARGS+=(--reasoning-parser "$REASONING_PARSER")

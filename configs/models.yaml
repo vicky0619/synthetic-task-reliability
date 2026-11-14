@@ -25,10 +25,12 @@ nemotron-terminal-8b:
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
 # Chat completion only, NOT yet run through Terminus-2. vLLM --reasoning-parser openai_gptoss.
+# Full 131K context to match the public TB2 run (Together AI; LiteLLM lists 131072 in and out).
+# Serve with MAX_MODEL_LEN=131072 (see docs/babel.md).
 gpt-oss-20b:
   model_name: openai/openai/gpt-oss-20b
   api_base: http://localhost:8003/v1
-  model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
+  model_info: {max_input_tokens: 131072, max_output_tokens: 131072}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
 # Chat completion only, NOT yet run through Terminus-2. No reasoning parser (non-thinking model).

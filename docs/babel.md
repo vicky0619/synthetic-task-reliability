@@ -17,7 +17,7 @@ The repo is not cloned on Babel, so the script lives in `~/synthetic-task-reliab
 ```bash
 ssh babel 'cd ~/synthetic-task-reliability && sbatch --account=<account> --job-name=serve-qwen3-8b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=qwen3 serve_model.sbatch Qwen/Qwen3-8B 8001'
 ssh babel 'cd ~/synthetic-task-reliability && sbatch --account=<account> --job-name=serve-nemotron-terminal-8b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=qwen3 serve_model.sbatch nvidia/Nemotron-Terminal-8B 8002'
-ssh babel 'cd ~/synthetic-task-reliability && sbatch --account=<account> --job-name=serve-gpt-oss-20b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=openai_gptoss serve_model.sbatch openai/gpt-oss-20b 8003'
+ssh babel 'cd ~/synthetic-task-reliability && sbatch --account=<account> --job-name=serve-gpt-oss-20b --gres=gpu:L40S:1 --export=ALL,REASONING_PARSER=openai_gptoss,MAX_MODEL_LEN=131072 serve_model.sbatch openai/gpt-oss-20b 8003'
 ssh babel 'cd ~/synthetic-task-reliability && sbatch --account=<account> --job-name=serve-qwen3-coder-30b --gres=gpu:L40S:2 serve_model.sbatch Qwen/Qwen3-Coder-30B-A3B-Instruct 8004'
 ```
 
@@ -56,5 +56,6 @@ Memory is near 42 GB because vLLM reserves 90% of the GPU for KV cache by defaul
 - **Tokens are collected.** `collect_results.py` gave `tokens_in=2184`, `tokens_out=2128`, `wall_time=76.1`, `pass=0` for `tw_39289`. `cost` is blank (prices are 0).
 - Pilot task: `tw_39289` instead of the first line of `tasks/pilot_terminalworld.txt`, which does not build on an arm64 laptop.
 - No model needed a license or gate.
-- Not tested: Terminus-2 with the other three models, long contexts (32768 is the served limit), concurrent requests.
+- **gpt-oss-20b at 131K (2026-11-14):** served with `MAX_MODEL_LEN=131072` on 1 L40S, it started and answered a chat completion. vLLM reported a KV cache of 1,059,456 tokens, so about 8 requests at the full 131,072 tokens fit at once. The other models still use 32768.
+- Not tested: Terminus-2 with the other three models, long prompts near the limit, concurrent requests.
 - **Open item:** `max_output_tokens: 4096` may truncate Nemotron-Terminal-8B (long thinking). It must be tested through Terminus-2 before the Week 2 runs, along with gpt-oss-20b and Qwen3-Coder-30B, which have only had a plain chat completion.
