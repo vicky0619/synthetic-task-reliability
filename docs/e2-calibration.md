@@ -33,6 +33,36 @@ set -a; . ./.env; set +a
 uv run harbor run -c configs/jobs/tb2__gpt-oss-120b__e2.yaml
 ```
 
-## Results
+## Results (run 2026-11-14)
 
-Pending.
+45 of 45 trials finished, 8 of them by the task's own agent timeout (`AgentTimeoutError`, counted as
+fails, as in the public data). Wall time 1 h 24 min with 8 concurrent trials. Total agent cost $0.92.
+
+| Task | Ours (3 trials) | Public (5–6 trials) |
+| --- | --- | --- |
+| bn-fit-modify | 0.00 | 0.00 |
+| build-pmars | 0.67 | 0.50 |
+| chess-best-move | 0.00 | 0.00 |
+| count-dataset-tokens | 0.00 | 0.17 |
+| crack-7z-hash | 0.00 | 0.17 |
+| large-scale-text-editing | 0.33 | 0.20 |
+| largest-eigenval | 0.00 | 0.00 |
+| merge-diff-arc-agi-task | 0.33 | 0.20 |
+| path-tracing-reverse | 0.00 | 0.20 |
+| prove-plus-comm | 1.00 | 0.80 |
+| rstan-to-pystan | 0.33 | 0.20 |
+| sam-cell-seg | 0.00 | 0.00 |
+| sqlite-with-gcov | 1.00 | 0.60 |
+| torch-pipeline-parallelism | 0.00 | 0.00 |
+| winning-avg-corewars | 0.33 | 0.60 |
+
+- Per-task mean pass rate: ours 26.7%, public 24.2%, difference +2.4 points, bootstrap 95% CI over
+  tasks [-6.0, +11.1] (5,000 resamples, seed 0). Pooled over trials: ours 26.7% (45), public 23.7% (80).
+- The 5 tasks the public run never passed were never passed by us either. Every difference on the
+  other 10 tasks is within one trial of three.
+- Reading: our setup (Harbor 0.25.0, Fireworks serverless, Modal, temperature 0.7, 200-step cap)
+  reproduces the public gpt-oss-120b pass rate within noise. Mixing public TB2 results with our runs
+  on the synthetic sets is supported for this model. The one-line prompt difference of the 2025-11-01
+  template did not show up as a measurable effect at this sample size.
+- Limits: 15 tasks and 3 trials cannot detect a difference smaller than about 10 points. A second
+  model from the Feb 2026 public runs (identical prompt template) is still wanted; none is serverless.
