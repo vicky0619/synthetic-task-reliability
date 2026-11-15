@@ -95,3 +95,10 @@ def test_unknown_public_set_raises_value_error_naming_model_and_set():
         estimate([row()], RUN, models)
     with pytest.raises(ValueError, match="k.*tb-2"):
         count_missing_pairs([], RUN, models)
+
+
+def test_task_sets_counts_as_skipped_and_oracle_has_no_llm_cost():
+    from estimate_budget import _public_sets
+    run = {"planned_tasks": {"tb2": 89, "terminalworld": 100, "nemotron": 300}}
+    cfg = {"agent": "oracle", "task_sets": ["tb2", "terminalworld"]}
+    assert _public_sets("oracle", cfg, run) == ["nemotron"]

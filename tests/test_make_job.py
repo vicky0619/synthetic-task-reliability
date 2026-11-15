@@ -80,3 +80,34 @@ def test_wanted_pairs_rejects_unknown_public_set():
     models = {"k": {"model_name": "x", "public_sets": ["tb-2"]}}
     with pytest.raises(ValueError, match="k.*tb-2"):
         wanted_pairs(models, ["k"])
+
+
+def test_oracle_is_a_non_llm_agent():
+    models = {"oracle": {"agent": "oracle", "task_sets": ["tb2", "terminalworld"]}}
+    agent = build_job("oracle", "tb2", "sanity", RUN, models, ["t"])["agents"][0]
+    assert agent == {"name": "oracle"}
+
+
+def test_sanity_tier_runs_each_task_once():
+    for task_set in TASK_SETS:
+        job = build_job("nop", task_set, "sanity", RUN, MODELS, ["t"])
+        assert job["n_attempts"] == 1 and job["job_name"] == f"{task_set}__nop__sanity"
+        JobConfig.model_validate(job)
+
+
+def test_task_sets_limits_where_a_model_runs():
+    models = {"oracle": {"agent": "oracle", "task_sets": ["tb2", "terminalworld"]}, "nop": {"agent": "nop"}}
+    pairs = wanted_pairs(models, ["oracle", "nop"])
+    assert ("oracle", "nemotron") not in pairs
+    assert ("oracle", "tb2") in pairs and ("nop", "nemotron") in pairs
+    assert len(pairs) == 5
+
+
+def test_task_sets_rejects_unknown_set():
+    with pytest.raises(ValueError, match="o.*tw.*task_sets"):
+        wanted_pairs({"o": {"agent": "oracle", "task_sets": ["tw"]}}, ["o"])
+
+
+def test_unknown_tier_is_rejected():
+    with pytest.raises(ValueError):
+        build_job("nop", "tb2", "smoke", RUN, MODELS, ["t"])
