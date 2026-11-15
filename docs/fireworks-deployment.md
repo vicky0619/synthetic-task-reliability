@@ -28,11 +28,19 @@ time cap). Each teammate runs their slice on their own Fireworks and Modal accou
 
 ## Run your slice
 
+Run it on Babel, not on a laptop: a sleeping laptop froze one run for 85 minutes while the
+deployment kept billing (about $90 lost). From the repo on Babel (`.env` with `chmod 600`):
+
 ```bash
-set -a; . ./.env; set +a
-uv run python scripts/run_fireworks_deployment.py --alias deepseek-v3.2 \
-    --task-set <nemotron|terminalworld> --max-minutes <cap> --concurrency 32
+sbatch --job-name=<name> scripts/babel/run_job.sbatch \
+    uv run python scripts/run_fireworks_deployment.py --alias deepseek-v3.2 \
+    --task-set <nemotron|terminalworld> [--tasks <your slice file>] \
+    --max-minutes <cap> --concurrency 32 --smoke-task <a quick task id>
 ```
+
+The deployment scales to zero after 5 idle minutes, and the script stops if the machine was
+suspended or no trial finished for 30 minutes. Pick a quick `--smoke-task`; a smoke trial that hits
+the task's own timeout still counts as OK but costs that whole timeout.
 
 - `--max-minutes` is the cap from creation to deletion (it can run about 3 minutes over). At $64/h, 120 minutes is about $128.
   Leave room in your $200.

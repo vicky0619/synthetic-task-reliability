@@ -42,9 +42,21 @@ def deployment_body(model):
         "baseModel": model["fireworks_base_model"],
         "deploymentShape": model["fireworks_shape"],
         "displayName": "synthetic-task-reliability",
-        "minReplicaCount": 1,
+        # Scale to zero after 5 idle minutes, so a dead or sleeping client stops the billing.
+        "minReplicaCount": 0,
         "maxReplicaCount": 1,
+        "autoscalingPolicy": {"scaleToZeroWindow": "300s"},
     }
+
+
+def stall_reason(now, last_tick, last_progress, stall_minutes):
+    """Why the run should stop, or None. A tick gap over 5 min means the machine was suspended
+    (sandbox connections are dead after that); no new result for stall_minutes means stuck."""
+    if now - last_tick > 300:
+        return f"machine was suspended for {(now - last_tick) / 60:.0f} min"
+    if now - last_progress > stall_minutes * 60:
+        return f"no trial finished for {stall_minutes} min"
+    return None
 
 
 def deployment_job(alias, task_set, run_cfg, models, task_ids, model_name, attempts, concurrency, tier):
@@ -122,14 +134,26 @@ def kill_leftover_sandboxes(job_dirs):
         print(f"[modal] could not check sandboxes: {e}", flush=True)
 
 
-def run_harbor(job, path, deadline):
+def run_harbor(job, path, deadline, stall_minutes):
     path.write_text(yaml.safe_dump(job, sort_keys=False))
     p = subprocess.Popen(["harbor", "run", "-c", str(path)], cwd=ROOT, start_new_session=True)
+    jobdir = ROOT / "jobs" / job["job_name"]
+    done = 0
+    last_tick = last_progress = time.time()
     try:
         while p.poll() is None:
-            if time.time() > deadline:
+            now = time.time()
+            if now > deadline:
                 print("[run] time cap reached, stopping harbor", flush=True)
                 return "capped"
+            n = len(list(jobdir.glob("*/result.json")))
+            if n > done:
+                done, last_progress = n, now
+            why = stall_reason(now, last_tick, last_progress, stall_minutes)
+            if why:
+                print(f"[run] stopping: {why} ({done} trials done)", flush=True)
+                return "stalled"
+            last_tick = now
             time.sleep(10)
         return p.returncode
     finally:
@@ -148,7 +172,9 @@ def main():
     ap.add_argument("--tasks", help="task list file (default tasks/<task-set>.txt)")
     ap.add_argument("--attempts", type=int, help="trials per task (default from configs/run.yaml)")
     ap.add_argument("--concurrency", type=int, default=32)
+    ap.add_argument("--smoke-task", help="task for the 1-trial smoke (default: first task); pick a quick one")
     ap.add_argument("--max-minutes", type=float, help="cap from creation to delete (overshoot up to ~3 min)")
+    ap.add_argument("--stall-minutes", type=float, default=30, help="stop if no trial finishes for this long")
     ap.add_argument("--ready-minutes", type=float, default=40, help="give up if not READY by then")
     ap.add_argument("--cleanup", action="store_true", help="delete leftover deployments and exit")
     a = ap.parse_args()
@@ -172,7 +198,7 @@ def main():
     out.mkdir(exist_ok=True)
 
     run_tag = dep_id.rsplit("-", 1)[-1]
-    smoke = deployment_job(a.alias, a.task_set, run_cfg, models, ids[:1], model_name, 1, 1, f"smoke-{run_tag}")
+    smoke = deployment_job(a.alias, a.task_set, run_cfg, models, [a.smoke_task or ids[0]], model_name, 1, 1, f"smoke-{run_tag}")
     job = deployment_job(a.alias, a.task_set, run_cfg, models, ids, model_name, attempts, a.concurrency, f"full-{run_tag}")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("SIGTERM"))
     try:
@@ -185,20 +211,27 @@ def main():
             el = (time.time() - t0) / 60
             print(f"[deploy] t+{el:.1f} min {s.get('state')} {s.get('status', {}).get('message', '')}", flush=True)
             if s.get("state") == "READY":
-                break
+                wcode, _ = _req("POST", INFER, key, {"model": name, "max_tokens": 3,
+                                                     "messages": [{"role": "user", "content": "ok"}]})
+                print(f"[deploy] warm-up call: HTTP {wcode}", flush=True)
+                if wcode == 200:
+                    break
             if s.get("state") in ("FAILED", "DELETING", "DELETED") or el > a.ready_minutes or time.time() > deadline:
                 sys.exit("deployment did not become READY")
             time.sleep(30)
 
-        rc = run_harbor(smoke, out / f"{smoke['job_name']}.yaml", deadline)
+        rc = run_harbor(smoke, out / f"{smoke['job_name']}.yaml", deadline, a.stall_minutes)
         results = list((out / smoke["job_name"]).glob("*/result.json"))
         t = json.loads(results[0].read_text()) if results else {}
-        ok = (not t.get("exception_info")) and (t.get("agent_result") or {}).get("n_input_tokens", 0) > 0
+        exc = (t.get("exception_info") or {}).get("exception_type")
+        # A task's own timeout is a normal (failed) trial, not a broken setup; the smoke only has to
+        # show that the agent reached the model.
+        ok = exc in (None, "AgentTimeoutError") and (t.get("agent_result") or {}).get("n_input_tokens", 0) > 0
         if rc != 0 or not ok:
             sys.exit(f"smoke failed (rc={rc}); see jobs/{smoke['job_name']}")
         print("[run] smoke ok, starting full job", flush=True)
 
-        rc = run_harbor(job, out / f"{job['job_name']}.yaml", deadline)
+        rc = run_harbor(job, out / f"{job['job_name']}.yaml", deadline, a.stall_minutes)
         print(f"[run] harbor finished: {rc}", flush=True)
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)  # never let a second signal abort cleanup
