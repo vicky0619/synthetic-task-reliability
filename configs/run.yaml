@@ -1,5 +1,5 @@
 environment: {type: modal}   # confirmed before the pilot
-n_concurrent_trials: 4
+n_concurrent_trials: 16
 retry: {max_retries: 2}
 # Limits follow Terminus-2 defaults and each task's own timeout, to match the public TB2 runs.
 agent:

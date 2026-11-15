@@ -73,6 +73,9 @@ def main():
     out_dir.mkdir(exist_ok=True)
     wanted = set(wanted_pairs(models, aliases))
     for alias in aliases:
+        if "fireworks_shape" in models[alias]:
+            print(f"skipped {alias}: needs a deployment, run scripts/run_fireworks_deployment.py")
+            continue
         for task_set in TASK_SETS:
             if (alias, task_set) not in wanted:
                 print(f"skipped {task_set}__{alias}: results come from public data")

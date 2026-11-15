@@ -50,3 +50,14 @@ gpt-oss-120b:
   usd_per_mtok_in: 0.15
   usd_per_mtok_out: 0.60
   public_sets: [tb2]
+# Fireworks on-demand deployment only (no serverless). Run with scripts/run_fireworks_deployment.py,
+# which creates the deployment, fills in model_name, and deletes it afterwards. make_job.py skips it.
+# Thinking mode is on by default, as in the public TB2 run (DeepSeek API). model_info = LiteLLM's
+# values for deepseek/deepseek-v3.2, the slug of the public run.
+deepseek-v3.2:
+  model_name: fireworks_ai/accounts/<account>/deployments/<set by run_fireworks_deployment.py>
+  fireworks_base_model: accounts/fireworks/models/deepseek-v3p2
+  fireworks_shape: accounts/fireworks/deploymentShapes/deepseek-v3p2-throughput   # 8x H200, FP8
+  model_info: {max_input_tokens: 163840, max_output_tokens: 163840}
+  usd_per_hour: 64   # 8 GPUs x $8; per-token prices do not apply
+  public_sets: [tb2]
