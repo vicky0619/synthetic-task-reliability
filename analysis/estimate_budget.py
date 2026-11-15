@@ -29,7 +29,7 @@ def _estimate_one(model, cfg, task_set, rows, run_cfg):
     mean_in, mean_out = _mean(src, "tokens_in"), _mean(src, "tokens_out")
     mean_wall = _mean(src, "wall_time")
     passes = [r["pass"] for r in own if r.get("pass") is not None]
-    if cfg.get("agent") == "nop":
+    if cfg.get("agent") in ("nop", "oracle"):
         llm = 0
     elif mean_in is None or mean_out is None:
         llm = None
@@ -46,11 +46,14 @@ def _estimate_one(model, cfg, task_set, rows, run_cfg):
 
 
 def _public_sets(model, cfg, run_cfg):
-    public = cfg.get("public_sets", [])
-    for ts in public:
-        if ts not in run_cfg["planned_tasks"]:
-            raise ValueError(f"model {model!r} lists unknown task set {ts!r} in public_sets")
-    return public
+    """Task sets with no own runs: taken from public data, or outside `task_sets`."""
+    planned = run_cfg["planned_tasks"]
+    for key in ("public_sets", "task_sets"):
+        for ts in cfg.get(key, []):
+            if ts not in planned:
+                raise ValueError(f"model {model!r} lists unknown task set {ts!r} in {key}")
+    own = cfg.get("task_sets", list(planned))
+    return [ts for ts in planned if ts in cfg.get("public_sets", []) or ts not in own]
 
 
 def estimate(rows, run_cfg, models):

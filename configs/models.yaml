@@ -1,4 +1,6 @@
 nop: {agent: nop}
+# Runs each task's reference solution. Nemotron tasks ship without one, so it is not run there.
+oracle: {agent: oracle, task_sets: [tb2, terminalworld]}
 # <alias>:
 #   model_name: <LiteLLM slug>
 #   api_base: <optional>
@@ -6,6 +8,7 @@ nop: {agent: nop}
 #   usd_per_mtok_in: <price>
 #   usd_per_mtok_out: <price>
 #   proxy: <piloted alias, only for models not in the pilot>
+#   task_sets: [<task_set>, ...]     # optional: run only on these sets (default: all)
 #   public_sets: [<task_set>, ...]   # optional: results for these sets come from public data,
 #                                    # so no job is generated and no cost is estimated
 
