@@ -40,3 +40,13 @@ qwen3-coder-30b:
   model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+
+# Inference-provider models.
+# Fireworks serverless. Calibrated against the public TB2 run in docs/e2-calibration.md, so TB2 comes
+# from public data. model_info = LiteLLM's values for this Fireworks slug (the E2 setting).
+gpt-oss-120b:
+  model_name: fireworks_ai/accounts/fireworks/models/gpt-oss-120b
+  model_info: {max_input_tokens: 131072, max_output_tokens: 32768}
+  usd_per_mtok_in: 0.15
+  usd_per_mtok_out: 0.60
+  public_sets: [tb2]

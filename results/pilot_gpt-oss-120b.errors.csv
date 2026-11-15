@@ -1,0 +1,3 @@
+model,task_set,task_id,exception_type
+gpt-oss-120b,nemotron,easy__dependency_management_task_0885,RewardFileNotFoundError
+gpt-oss-120b,terminalworld,tw_744060,ImageBuildError
