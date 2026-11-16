@@ -1,0 +1,6 @@
+model,task_set,task_id,exception_type
+deepseek-v3.2,nemotron,easy__dependency_management_task_0369,RewardFileNotFoundError
+deepseek-v3.2,nemotron,easy__dependency_management_task_0885,RewardFileNotFoundError
+deepseek-v3.2,nemotron,easy__dependency_management_task_2730,RewardFileNotFoundError
+deepseek-v3.2,nemotron,easy__dependency_management_task_3037,RewardFileNotFoundError
+deepseek-v3.2,nemotron,easy__dependency_management_task_4979,RewardFileNotFoundError
