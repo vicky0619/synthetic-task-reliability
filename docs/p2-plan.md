@@ -69,9 +69,9 @@ Open (bring to sync):
 - [x] `p2` branch, P4 merged, settings, configs, Babel runner, analysis code, exclusion lists.
 - [x] Storage: `data/` and `jobs/` are symlinks into `/data/user_data/$USER/str/` (home is 91% full); `.gitignore` updated.
 - [ ] `.env`: `FIREWORKS_AI_API_KEY` (needed for the DeepSeek run). Modal is already logged in via `~/.modal.toml`.
-- [ ] `scripts/prepare_tasks.py` on a compute node → `data/tasks/{nemotron,terminalworld}`.
+- [x] `scripts/prepare_tasks.py` on a compute node → `data/tasks/{nemotron,terminalworld}`.
 - [ ] Smoke tests: pair on 3 sets, qwen3.5-9b on TB2 (`configs/jobs/*__pilot-smoke.yaml`).
-- [ ] Pilot (10 tasks/set) for the pair, then `analysis/estimate_budget.py` (set `sandbox_usd_per_hour: 0.13` in `run.yaml`).
+- [x] ~~Pilot~~ skipped (it would repeat ~3% of the cost): budget is checked from the first hour of the full run instead (`docs/e5-e6-runs.md`, Step 2).
 
 ### Phase 1: runs (Nov 17–21)
 

@@ -131,19 +131,20 @@ errors or "exceeded ... tokens" messages.
 If `Qwen3.5-9B` fails to load in vLLM 0.33 (multimodal checkpoint), read the `.vllm.log`. Text-only serving
 may need `EXTRA_VLLM_ARGS`. Use a file for the args instead of `--export`, because `--export` splits on commas.
 
-## Step 2: pilot (10 tasks per set, gives the budget estimate)
+## Step 2: budget check during the full run (no separate pilot)
 
-```bash
-for s in tb2 terminalworld nemotron; do
-  sbatch $PAIR --job-name=pilot-q8-$s  scripts/babel/run_with_vllm.sbatch Qwen/Qwen3-8B             configs/jobs/${s}__qwen3-8b__pilot.yaml
-  sbatch $PAIR --job-name=pilot-nt8-$s scripts/babel/run_with_vllm.sbatch nvidia/Nemotron-Terminal-8B configs/jobs/${s}__nemotron-terminal-8b__pilot.yaml
-done
-# after they finish:
-uv run python scripts/collect_results.py jobs/*__qwen3-8b__pilot jobs/*__nemotron-terminal-8b__pilot --out results/pilot_p2.csv
-uv run python analysis/estimate_budget.py results/pilot_p2.csv   # set sandbox_usd_per_hour in configs/run.yaml first
-```
+A pilot would repeat about 60 trials (about 3% of the cost) that the full run then runs again, since job names differ.
+So we skip it and check the budget from the full run itself:
+1. About 1 hour after the full jobs start, collect what has finished (Step 4 commands work on partial jobs) and
+   check the Modal dashboard (Usage).
+2. `uv run python analysis/estimate_budget.py results/e6_qwen3-8b.csv` (set `sandbox_usd_per_hour: 0.13` in
+   `configs/run.yaml` first) projects the total.
+3. Too expensive: `scancel` the job. Nothing is lost; resubmitting the same command resumes. To cut TB2 trials 3 → 2,
+   cap the analysis with `--max-trials 2` (or regenerate the TB2 configs before they start).
+
 Modal rate seen in E7: about $0.13 per sandbox-hour. 1,801 trials at 20–45 min each comes to about **$80–170**.
 Cut TB2 trials 3 → 2 before cutting a model (team rule), starting with `qwen3.5-9b`.
+The `__pilot.yaml` configs stay in the repo in case anyone wants a separate pilot.
 
 ## Step 3: full runs (pair first: A4 needs it on all three sets)
 
