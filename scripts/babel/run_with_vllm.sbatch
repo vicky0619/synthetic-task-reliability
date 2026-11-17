@@ -29,6 +29,9 @@ RESUME_FILTER="${RESUME_FILTER:-APIConnectionError InternalServerError ServiceUn
 
 cd "$SLURM_SUBMIT_DIR"
 set -a; . ./.env; set +a
+# LiteLLM's openai/ provider refuses to send a request without an API key, even to a local server.
+# Our vLLM runs without --api-key and accepts any value, so a placeholder is enough.
+export OPENAI_API_KEY="${OPENAI_API_KEY:-EMPTY}"
 
 # Weights, venvs and caches go to /data/user_data (home quota is small; same layout as serve_model.sbatch).
 BASE="/data/user_data/${USER}/str"
