@@ -8,7 +8,7 @@ Pass explicit files rather than all of results/: pilot and smoke CSVs repeat the
 tasks, and dedupe() would count them as extra trials.
 
   rows = load_rows(["results/e6_qwen3-8b.csv", "results/tb2_public.csv"])
-  rates = task_pass_rates(rows, exclude=load_exclusions("results/e7_sanity_flags.csv"))
+  rates = task_pass_rates(rows, exclude=exclusions(["tasks/exclude_analysis.txt"]))
   rates[("qwen3-8b", "nemotron")]  -> {task_id: mean pass over trials}
 """
 import csv
@@ -65,6 +65,28 @@ def load_exclusions(flags_csv, bad_flags=BAD_FLAGS):
             if set(r["flags"].split(";")) & set(bad_flags):
                 out.add((r["task_set"], r["task_id"]))
     return out
+
+
+def load_task_list(path):
+    """{(task_set, task_id)} from a list file with lines '<task_set>/<task_id>  # comment'
+    (tasks/exclude_analysis.txt, tasks/tb2_unstable.txt). Blank and '#' lines are ignored."""
+    out = set()
+    for line in Path(path).read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            task_set, task_id = line.split("/", 1)
+            out.add((task_set, task_id))
+    return out
+
+
+def exclusions(lists=(), flags_csv=None):
+    """Union of the task-list files and (optionally) the E7 flag-based exclusions."""
+    out = set()
+    for path in lists or ():
+        out |= load_task_list(path)
+    if flags_csv:
+        out |= load_exclusions(flags_csv)
+    return frozenset(out)
 
 
 def task_pass_rates(rows, exclude=frozenset(), max_trials=None):

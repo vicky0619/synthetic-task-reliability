@@ -133,3 +133,42 @@ def test_a5_main_requires_generator(tmp_path):
     src = write_csv(tmp_path / "r.csv", [("a", "tb2", "t", 1, 1), ("a", "nemotron", "t", 1, 1)])
     with pytest.raises(SystemExit):
         a5.main([str(src), "--out", str(tmp_path / "o.csv"), "--sets", "nemotron,tb2"])
+
+
+# ---------- exclusion lists (P3's E7 recommendations) ----------
+
+from pathlib import Path
+
+from load_results import exclusions, load_task_list
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_load_task_list_ignores_comments(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("# header\n\ntb2/a  # why\nnemotron/easy__x_task_1\n")
+    assert load_task_list(p) == {("tb2", "a"), ("nemotron", "easy__x_task_1")}
+    assert exclusions([p]) == {("tb2", "a"), ("nemotron", "easy__x_task_1")}
+
+
+def test_repo_exclusion_lists_match_task_lists():
+    drop = load_task_list(ROOT / "tasks/exclude_analysis.txt")
+    unstable = load_task_list(ROOT / "tasks/tb2_unstable.txt")
+    for s, t in drop | unstable:
+        assert t in (ROOT / f"tasks/{s}.txt").read_text().split(), (s, t)
+    by_set = {s: sum(1 for x, _ in drop if x == s) for s in ("nemotron", "terminalworld", "tb2")}
+    assert by_set == {"nemotron": 35, "terminalworld": 21, "tb2": 0}
+    assert len(unstable) == 11
+    rest = (ROOT / "tasks/e4_deepseek_nemotron_rest_analysed.txt").read_text().split()
+    assert len(rest) == 194 and not {("nemotron", t) for t in rest} & drop
+
+
+def test_a5_main_leaves_out_student_model(tmp_path):
+    rows = []
+    for m in ("deepseek-v3.2", "a", "b", "nemotron-terminal-8b"):
+        for s in ("nemotron", "tb2"):
+            for i in range(3):
+                rows.append((m, s, f"t{i}", 1, int(i == 0 or (m == "deepseek-v3.2" and s == "nemotron"))))
+    src = write_csv(tmp_path / "r.csv", rows)
+    out = a5.main([str(src), "--out", str(tmp_path / "o.csv"), "--sets", "nemotron,tb2", "--n-boot", "20"])
+    assert {r["model"] for r in out} == {"deepseek-v3.2", "a", "b"}

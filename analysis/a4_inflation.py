@@ -20,7 +20,8 @@ with --by-stratum.
 
 Usage:
   python analysis/a4_inflation.py results/e5_*.csv results/e6_*.csv \
-      --out results/a4_inflation.csv [--exclude-flags results/e7_sanity_flags.csv] [--by-stratum]
+      --out results/a4_inflation.csv --exclude tasks/exclude_analysis.txt [--exclude tasks/tb2_unstable.txt] \
+      [--by-stratum] [--label main]
 """
 import argparse
 import csv
@@ -30,7 +31,7 @@ import re
 from math import comb
 from pathlib import Path
 
-from load_results import dedupe, load_exclusions, load_rows, mean, task_pass_rates
+from load_results import dedupe, exclusions, load_rows, mean, task_pass_rates
 
 BASE, TUNED = "qwen3-8b", "nemotron-terminal-8b"
 SETS = ("nemotron", "terminalworld", "tb2")
@@ -156,16 +157,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("results", nargs="+", type=Path, help="collector CSVs or directories")
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--exclude", action="append", type=Path, default=[],
+                    help="task-list file of <set>/<task> lines to drop (repeatable), e.g. "
+                         "tasks/exclude_analysis.txt, tasks/tb2_unstable.txt")
     ap.add_argument("--exclude-flags", type=Path, help="E7 flags CSV; flagged tasks are dropped")
     ap.add_argument("--by-stratum", action="store_true")
+    ap.add_argument("--label", help="value of the `subset` column for the main rows (default all/filtered)")
     ap.add_argument("--n-boot", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--max-trials", type=int, help="use trials 1..n per task only")
     args = ap.parse_args(argv)
     rows = dedupe(load_rows(args.results))
-    exclude = load_exclusions(args.exclude_flags) if args.exclude_flags else frozenset()
+    exclude = exclusions(args.exclude, args.exclude_flags)
     rates = task_pass_rates(rows, exclude, args.max_trials)
-    out = analyse(rates, "clean" if exclude else "all", args.n_boot, args.seed)
+    out = analyse(rates, args.label or ("filtered" if exclude else "all"), args.n_boot, args.seed)
     if args.by_stratum:
         out += by_stratum(rates, min(args.n_boot, 2000), args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -175,7 +180,7 @@ def main(argv=None):
         for r in out:
             w.writerow({k: _fmt(r.get(k, "")) for k in COLUMNS})
     for r in out:
-        if r["subset"] in ("all", "clean"):
+        if not r["subset"].startswith(("difficulty=", "category=")):
             print(f"{r['row']:<26} n={r['n_tasks']!s:<8} gain={r['gain']:+.3f} "
                   f"[{r['gain_lo']:+.3f}, {r['gain_hi']:+.3f}]  norm={r['norm_gain']:+.3f}")
     return out

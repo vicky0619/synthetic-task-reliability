@@ -1,0 +1,14 @@
+# TB2 tasks whose reference solution fails in 2026-11 (dependency drift or sandbox limits; docs/e7-sanity.md
+# section 5). Our runs face them broken, the public runs did not: drop them when our TB2 runs are compared
+# with public ones (P3, Recommendation 3). Format: <task_set>/<task_id>
+tb2/build-cython-ext
+tb2/build-pmars
+tb2/caffe-cifar-10
+tb2/crack-7z-hash
+tb2/custom-memory-heap-crash
+tb2/make-doom-for-mips
+tb2/mcmc-sampling-stan
+tb2/protein-assembly
+tb2/qemu-alpine-ssh
+tb2/qemu-startup
+tb2/rstan-to-pystan
