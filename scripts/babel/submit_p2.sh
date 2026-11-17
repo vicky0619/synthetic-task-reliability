@@ -1,0 +1,50 @@
+#!/bin/bash
+# Submit P2's E5/E6 Babel jobs (vLLM on a free L40S + Harbor, sandboxes on Modal).
+#   bash scripts/babel/submit_p2.sh smoke     # 7 jobs, 1 task each (run first)
+#   bash scripts/babel/submit_p2.sh full      # 7 full jobs (E6 pair, E5 pair, E5 qwen3.5-9b)
+#   bash scripts/babel/submit_p2.sh check     # collect and print the smoke results
+# Run from the repo root. Extra sbatch flags can go in SBATCH_EXTRA, e.g.
+#   SBATCH_EXTRA="--account=<acct>" bash scripts/babel/submit_p2.sh full
+# Resubmitting a full job resumes it (see run_with_vllm.sbatch); never submit the same job twice at once.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p logs
+MODE="${1:?usage: submit_p2.sh smoke|full|check}"
+RUN=scripts/babel/run_with_vllm.sbatch
+PAIR_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=40960"
+Q35_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=131072"
+
+submit() {  # <job-name> <export> <hf-id> <config>
+  local name=$1 env=$2 model=$3 cfg=$4
+  [ -f "$cfg" ] || { echo "missing $cfg" >&2; exit 1; }
+  if squeue --me -h -o "%j" | grep -qx "$name"; then
+    echo "skip $name: already queued or running"; return
+  fi
+  # shellcheck disable=SC2086
+  echo "$name: $(sbatch --parsable --gres=gpu:L40S:1 $env ${SBATCH_EXTRA:-} --job-name="$name" "$RUN" "$model" "$cfg")"
+}
+
+case "$MODE" in
+  smoke)
+    for s in tb2 terminalworld nemotron; do
+      submit "smoke-q8-$s"  "$PAIR_ENV" Qwen/Qwen3-8B               "configs/jobs/${s}__qwen3-8b__pilot-smoke.yaml"
+      submit "smoke-nt8-$s" "$PAIR_ENV" nvidia/Nemotron-Terminal-8B "configs/jobs/${s}__nemotron-terminal-8b__pilot-smoke.yaml"
+    done
+    submit smoke-q35-tb2 "$Q35_ENV" Qwen/Qwen3.5-9B configs/jobs/tb2__qwen3.5-9b__pilot-smoke.yaml
+    ;;
+  full)
+    for s in nemotron terminalworld; do
+      submit "e6-q8-$s"  "$PAIR_ENV" Qwen/Qwen3-8B               "configs/jobs/${s}__qwen3-8b__full.yaml"
+      submit "e6-nt8-$s" "$PAIR_ENV" nvidia/Nemotron-Terminal-8B "configs/jobs/${s}__nemotron-terminal-8b__full.yaml"
+    done
+    submit e5-q8-tb2  "$PAIR_ENV" Qwen/Qwen3-8B               configs/jobs/tb2__qwen3-8b__full.yaml
+    submit e5-nt8-tb2 "$PAIR_ENV" nvidia/Nemotron-Terminal-8B configs/jobs/tb2__nemotron-terminal-8b__full.yaml
+    submit e5-q35-tb2 "$Q35_ENV"  Qwen/Qwen3.5-9B             configs/jobs/tb2__qwen3.5-9b__full.yaml
+    ;;
+  check)
+    uv run python scripts/collect_results.py jobs/*__pilot-smoke --out results/smoke_p2.csv
+    column -s, -t results/smoke_p2.csv; echo; column -s, -t results/smoke_p2.errors.csv
+    ;;
+  *) echo "usage: submit_p2.sh smoke|full|check" >&2; exit 1 ;;
+esac
+squeue --me -o "%i %j %T %M %N"

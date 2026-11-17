@@ -101,6 +101,8 @@ Cost cap: 90 min × $64/h = **$96**. When it ends:
 3. Send `results/nemotron__deepseek-v3.2__full-*.csv` and `.errors.csv` to P1 and commit them. Never commit `jobs/`.
 4. Gaps: `uv run python scripts/missing_trials.py tasks/e4_deepseek_nemotron_rest_analysed.txt results/nemotron__deepseek-v3.2__full-<new>.csv --model deepseek-v3.2 --task-set nemotron --trials 1 --out tasks/e4_deepseek_nemotron_rest2.txt`.
 
+Shortcut for Steps 1 and 3: `bash scripts/babel/submit_p2.sh smoke`, then `... check`, then `... full`.
+
 ## Step 1: smoke tests (1 task each, about 10–30 min including first weight download)
 
 ```bash
