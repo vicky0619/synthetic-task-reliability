@@ -6,6 +6,8 @@
 #   uv run python scripts/make_rerun.py rerun2         # plan a rerun round from the Modal results (see that file)
 #   ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun [FILTER]  # submit configs/jobs/*__full-<ROUND>-n*.yaml;
 #                                             # FILTER keeps job names containing it, e.g. qwen3.5-9b or tb2__qwen3-8b
+#   EXCLUDE=qwen3.5-9b ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun  # skip job names containing EXCLUDE
+#   bash scripts/babel/submit_p2.sh spend         # Modal spend so far for the active workspace (honours MODAL_PROFILE)
 #   ROUND=rerun2 bash scripts/babel/submit_p2.sh collect  # results/{e5_tb2,e6_<model>}.<ROUND>.csv, Modal jobs only
 #   MODAL_PROFILE=<profile> ...                # bill Modal sandboxes to another workspace (modal token new --profile)
 #   bash scripts/babel/submit_p2.sh sail-check  # no GPU, no LLM: oracle solves 1 TB2 task on Sail (key + sandbox work)
@@ -17,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p logs
-MODE="${1:?usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|collect}"
+MODE="${1:?usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|spend|collect}"
 RUN=scripts/babel/run_with_vllm.sbatch
 PAIR_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=40960"
 Q35_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=131072"
@@ -76,11 +78,12 @@ case "$MODE" in
     cfgs=(configs/jobs/*__full-"${ROUND}"-n*.yaml)
     [ ${#cfgs[@]} -gt 0 ] || { echo "no configs for $ROUND; run: uv run python scripts/make_rerun.py $ROUND" >&2; exit 1; }
     if [ "$PROVIDER" = modal ]; then
-      echo "Modal workspace: $(uv run modal profile current 2>/dev/null) (MODAL_PROFILE=${MODAL_PROFILE:-<default>})"
+      echo "Modal profile: $(uv run modal profile current 2>/dev/null) (MODAL_PROFILE=${MODAL_PROFILE:-<default>})"
     fi
     for cfg in "${cfgs[@]}"; do
       job=$(basename "$cfg" .yaml)                  # <set>__<alias>__full-<ROUND>-n<N>
       [[ "$job" == *"${2:-}"* ]] || continue
+      [ -n "${EXCLUDE:-}" ] && [[ "$job" == *"$EXCLUDE"* ]] && continue
       set=${job%%__*}; alias=${job#*__}; alias=${alias%%__*}; n=${job##*-}
       case "$alias" in
         qwen3-8b)             hf=Qwen/Qwen3-8B;               env=$PAIR_ENV ;;
@@ -91,6 +94,11 @@ case "$MODE" in
       short=$(echo "$alias" | sed 's/nemotron-terminal-8b/nt8/;s/qwen3.5-9b/q35/;s/qwen3-8b/q8/')
       submit "${ROUND/rerun/r}-${short}-${set}-${n}" "$env" "$hf" "$cfg"
     done
+    ;;
+  spend)
+    echo "Modal profile: $(uv run modal profile current 2>/dev/null) (MODAL_PROFILE=${MODAL_PROFILE:-<default>})"
+    uv run modal billing summary
+    exit
     ;;
   collect)
     shopt -s nullglob
@@ -103,6 +111,6 @@ case "$MODE" in
     [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --environment modal \
       --out "results/e5_tb2.${ROUND}.csv"
     ;;
-  *) echo "usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|collect" >&2; exit 1 ;;
+  *) echo "usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|spend|collect" >&2; exit 1 ;;
 esac
 squeue --me -o "%i %j %T %M %N"

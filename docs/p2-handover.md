@@ -67,15 +67,20 @@ You need a Babel account and a Modal workspace with credit. One-time setup: "One
 `docs/e5-e6-runs.md`. To bill someone else's Modal workspace, get invited to it, then
 `uv run modal token new --profile <name>` and prefix commands with `MODAL_PROFILE=<name>`.
 
+Run it in two phases, so the gaps that matter most get credit first:
 ```bash
 git pull
-MODAL_PROFILE=<name> ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun             # all 13 jobs, or add a FILTER
+# Phase 1: E6 + E5 pair gaps (206 trials, ~$33)
+MODAL_PROFILE=<name> EXCLUDE=qwen3.5-9b ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun
 squeue --me -o "%i %j %T %M %N"; tail -n 20 logs/r2-*.out
-MODAL_PROFILE=<name> uv run modal billing summary                                   # spend so far
+MODAL_PROFILE=<name> bash scripts/babel/submit_p2.sh spend          # spend so far in that workspace
+# Phase 2, only if ~$30 of credit is left: Qwen3.5-9B (127 trials)
+MODAL_PROFILE=<name> ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun qwen3.5-9b
+# Collect (any time; rerun when more jobs finish) and commit
 ROUND=rerun2 bash scripts/babel/submit_p2.sh collect     # results/e6_<model>.rerun2.csv, results/e5_tb2.rerun2.csv
 git add results/*.rerun2*.csv && git commit -m "results: rerun2" && git push
 ```
-The submit step prints the Modal workspace it will bill; check it before jobs start. It also refuses to
+The submit step prints the Modal profile it will bill; check it before jobs start. It also refuses to
 resume a job folder saved with another provider, and `collect` skips any non-Modal job.
 If Modal runs out mid-round, top up and run the same submit command again (jobs resume).
 
