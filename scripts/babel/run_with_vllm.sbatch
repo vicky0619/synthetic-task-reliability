@@ -76,7 +76,7 @@ EXTRA=()
 [ -n "${N_CONCURRENT:-}" ] && EXTRA+=(-n "$N_CONCURRENT")
 if [ -f "jobs/${JOB_NAME}/config.json" ]; then
   echo "resuming jobs/${JOB_NAME}"
-  uv run python scripts/set_api_base.py "jobs/${JOB_NAME}/config.json" "$URL"
+  uv run python scripts/set_api_base.py --job-dir "jobs/${JOB_NAME}" "$URL"
   FILTERS=(); for e in $RESUME_FILTER; do FILTERS+=(-f "$e"); done
   uv run harbor job resume -p "jobs/${JOB_NAME}" "${FILTERS[@]}"
 else

@@ -69,3 +69,18 @@ def test_matched_pair_settings_identical():
     q, n = models["qwen3-8b"], models["nemotron-terminal-8b"]
     assert q["model_info"] == n["model_info"]
     assert {k for k in q if k not in ("model_name", "api_base")} == {k for k in n if k not in ("model_name", "api_base")}
+
+
+def test_set_api_base_job_dir_rewrites_trial_configs(tmp_path):
+    job = tmp_path / "jobs" / "tb2__m__full"
+    (job / "t1").mkdir(parents=True)
+    (job / "t2").mkdir()
+    kw = {"api_base": "http://localhost:8001/v1", "temperature": 0.7}
+    (job / "config.json").write_text(json.dumps({"job_name": "tb2__m__full", "agents": [{"kwargs": dict(kw)}]}))
+    for t in ("t1", "t2"):
+        (job / t / "config.json").write_text(json.dumps({"trial_name": t, "agent": {"kwargs": dict(kw)}}))
+    set_api_base.main(["--job-dir", str(job), "http://localhost:9999/v1"])
+    assert json.loads((job / "config.json").read_text())["agents"][0]["kwargs"]["api_base"].endswith(":9999/v1")
+    for t in ("t1", "t2"):
+        k = json.loads((job / t / "config.json").read_text())["agent"]["kwargs"]
+        assert k == {"api_base": "http://localhost:9999/v1", "temperature": 0.7}
