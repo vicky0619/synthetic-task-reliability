@@ -1,0 +1,23 @@
+job_name: terminalworld__qwen3-8b__full-rerun2-n2
+n_attempts: 2
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/Qwen/Qwen3-8B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8001/v1
+    model_info:
+      max_input_tokens: 40960
+      max_output_tokens: 32768
+datasets:
+- path: data/tasks/terminalworld
+  task_names:
+  - tw_24507
+  - tw_291556
+  - tw_304271
+  - tw_425218

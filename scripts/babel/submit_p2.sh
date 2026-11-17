@@ -3,12 +3,14 @@
 #   bash scripts/babel/submit_p2.sh smoke     # 7 jobs, 1 task each (run first)
 #   bash scripts/babel/submit_p2.sh full      # 7 full jobs (E6 pair, E5 pair, E5 qwen3.5-9b)
 #   bash scripts/babel/submit_p2.sh check     # collect and print the smoke results
-#   bash scripts/babel/submit_p2.sh rerun [FILTER]  # rerun1 gap jobs (configs/jobs/*__full-rerun1-*.yaml);
+#   uv run python scripts/make_rerun.py rerun2         # plan a rerun round from the Modal results (see that file)
+#   ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun [FILTER]  # submit configs/jobs/*__full-<ROUND>-n*.yaml;
 #                                             # FILTER keeps job names containing it, e.g. qwen3.5-9b or tb2__qwen3-8b
+#   ROUND=rerun2 bash scripts/babel/submit_p2.sh collect  # results/{e5_tb2,e6_<model>}.<ROUND>.csv, Modal jobs only
+#   MODAL_PROFILE=<profile> ...                # bill Modal sandboxes to another workspace (modal token new --profile)
 #   bash scripts/babel/submit_p2.sh sail-check  # no GPU, no LLM: oracle solves 1 TB2 task on Sail (key + sandbox work)
 #   bash scripts/babel/submit_p2.sh smoke-sail  # 1 TB2 task, qwen3.5-9b, sandbox on Sail (needs SAIL_API_KEY in .env)
 #   HARBOR_ENV=sail bash scripts/babel/submit_p2.sh rerun qwen3.5-9b   # run a rerun bundle on Sail
-#   bash scripts/babel/submit_p2.sh collect   # write results/{e5_tb2,e6_<model>}.rerun1.csv from finished reruns
 # Run from the repo root. Extra sbatch flags can go in SBATCH_EXTRA, e.g.
 #   SBATCH_EXTRA="--account=<acct>" bash scripts/babel/submit_p2.sh full
 # Resubmitting a full job resumes it (see run_with_vllm.sbatch); never submit the same job twice at once.
@@ -19,10 +21,20 @@ MODE="${1:?usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|coll
 RUN=scripts/babel/run_with_vllm.sbatch
 PAIR_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=40960"
 Q35_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=131072"
+ROUND="${ROUND:-rerun2}"
+PROVIDER="${HARBOR_ENV:-modal}"   # sandbox provider for fresh runs (run_with_vllm.sbatch reads HARBOR_ENV)
 
 submit() {  # <job-name> <export> <hf-id> <config>
   local name=$1 env=$2 model=$3 cfg=$4
   [ -f "$cfg" ] || { echo "missing $cfg" >&2; exit 1; }
+  # A job folder that exists is resumed with the provider it was saved with; never mix providers that way.
+  local saved
+  saved=$(python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1]))["environment"]["type"])
+except Exception: print("")' "jobs/$(basename "$cfg" .yaml)/config.json")
+  if [ -n "$saved" ] && [ "$saved" != "$PROVIDER" ]; then
+    echo "skip $name: jobs/$(basename "$cfg" .yaml) already ran on $saved, not $PROVIDER (plan a new round)" >&2; return
+  fi
   if squeue --me -h -t PENDING,RUNNING,CONFIGURING,SUSPENDED,REQUEUED -o "%j" | grep -qx "$name"; then
     echo "skip $name: already queued or running"; return
   fi
@@ -57,12 +69,17 @@ case "$MODE" in
     exit
     ;;
   smoke-sail)
-    HARBOR_ENV=sail submit smoke-sail-q35-tb2 "$Q35_ENV" Qwen/Qwen3.5-9B configs/jobs/tb2__qwen3.5-9b__pilot-smoke-sail.yaml
+    HARBOR_ENV=sail PROVIDER=sail submit smoke-sail-q35-tb2 "$Q35_ENV" Qwen/Qwen3.5-9B configs/jobs/tb2__qwen3.5-9b__pilot-smoke-sail.yaml
     ;;
   rerun)
     shopt -s nullglob
-    for cfg in configs/jobs/*__full-rerun1-*.yaml; do
-      job=$(basename "$cfg" .yaml)                  # <set>__<alias>__full-rerun1-n<N>
+    cfgs=(configs/jobs/*__full-"${ROUND}"-n*.yaml)
+    [ ${#cfgs[@]} -gt 0 ] || { echo "no configs for $ROUND; run: uv run python scripts/make_rerun.py $ROUND" >&2; exit 1; }
+    if [ "$PROVIDER" = modal ]; then
+      echo "Modal workspace: $(uv run modal profile current 2>/dev/null) (MODAL_PROFILE=${MODAL_PROFILE:-<default>})"
+    fi
+    for cfg in "${cfgs[@]}"; do
+      job=$(basename "$cfg" .yaml)                  # <set>__<alias>__full-<ROUND>-n<N>
       [[ "$job" == *"${2:-}"* ]] || continue
       set=${job%%__*}; alias=${job#*__}; alias=${alias%%__*}; n=${job##*-}
       case "$alias" in
@@ -72,17 +89,19 @@ case "$MODE" in
         *) echo "skip $job: unknown model $alias" >&2; continue ;;
       esac
       short=$(echo "$alias" | sed 's/nemotron-terminal-8b/nt8/;s/qwen3.5-9b/q35/;s/qwen3-8b/q8/')
-      submit "r1-${short}-${set}-${n}" "$env" "$hf" "$cfg"
+      submit "${ROUND/rerun/r}-${short}-${set}-${n}" "$env" "$hf" "$cfg"
     done
     ;;
   collect)
     shopt -s nullglob
     for m in qwen3-8b nemotron-terminal-8b; do
-      d=(jobs/{nemotron,terminalworld}__${m}__full-rerun1-n*)
-      [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --out "results/e6_${m}.rerun1.csv"
+      d=(jobs/{nemotron,terminalworld}__${m}__full-"${ROUND}"-n*)
+      [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --environment modal \
+        --out "results/e6_${m}.${ROUND}.csv"
     done
-    d=(jobs/tb2__*__full-rerun1-n*)
-    [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --out results/e5_tb2.rerun1.csv
+    d=(jobs/tb2__*__full-"${ROUND}"-n*)
+    [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --environment modal \
+      --out "results/e5_tb2.${ROUND}.csv"
     ;;
   *) echo "usage: submit_p2.sh smoke|smoke-sail|sail-check|full|check|rerun|collect" >&2; exit 1 ;;
 esac

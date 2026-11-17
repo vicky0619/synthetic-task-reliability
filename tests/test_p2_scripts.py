@@ -92,3 +92,14 @@ def test_write_by_need_splits_tasks_by_missing_trials(tmp_path):
     assert [p.name for p in paths] == ["rest.need1.txt", "rest.need3.txt"]
     assert paths[0].read_text().split() == ["a", "c"]
     assert paths[1].read_text().split() == ["b"]
+
+
+def test_make_rerun_sums_rounds_and_skips_broken(tmp_path):
+    import make_rerun as mr
+    rows = "model,task_set,task_id,trial,pass\n"
+    (tmp_path / "e5_tb2.csv").write_text(rows + "m,tb2,a,1,0\nm,tb2,b,1,0\n")
+    (tmp_path / "e5_tb2.errors.csv").write_text("model,task_set,task_id,exception_type\nm,tb2,c,ImageBuildError\n")
+    (tmp_path / "e5_tb2.rerun2.csv").write_text(rows + "m,tb2,a,1,1\n")
+    csvs = mr.result_csvs(tmp_path, "e5_tb2", ["rerun2", "rerun3"])
+    assert [p.name for p in csvs] == ["e5_tb2.csv", "e5_tb2.rerun2.csv"]
+    assert mr.plan_pair("m", "tb2", csvs, ["a", "b", "c", "d"], 3) == {"a": 1, "b": 2, "d": 3}

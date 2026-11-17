@@ -1,0 +1,95 @@
+job_name: tb2__qwen3-8b__full-rerun2-n1
+n_attempts: 1
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/Qwen/Qwen3-8B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8001/v1
+    model_info:
+      max_input_tokens: 40960
+      max_output_tokens: 32768
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - adaptive-rejection-sampler
+  - bn-fit-modify
+  - build-cython-ext
+  - build-pmars
+  - caffe-cifar-10
+  - cancel-async-tasks
+  - chess-best-move
+  - circuit-fibsqrt
+  - cobol-modernization
+  - code-from-image
+  - compile-compcert
+  - configure-git-webserver
+  - constraints-scheduling
+  - count-dataset-tokens
+  - crack-7z-hash
+  - custom-memory-heap-crash
+  - db-wal-recovery
+  - distribution-search
+  - dna-assembly
+  - dna-insert
+  - extract-elf
+  - extract-moves-from-video
+  - feal-differential-cryptanalysis
+  - feal-linear-cryptanalysis
+  - filter-js-from-html
+  - financial-document-processor
+  - fix-code-vulnerability
+  - fix-git
+  - gcode-to-text
+  - git-leak-recovery
+  - git-multibranch
+  - headless-terminal
+  - hf-model-inference
+  - install-windows-3.11
+  - kv-store-grpc
+  - large-scale-text-editing
+  - largest-eigenval
+  - mailman
+  - make-doom-for-mips
+  - make-mips-interpreter
+  - mcmc-sampling-stan
+  - model-extraction-relu-logits
+  - mteb-leaderboard
+  - mteb-retrieve
+  - multi-source-data-merger
+  - nginx-request-logging
+  - openssl-selfsigned-cert
+  - overfull-hbox
+  - password-recovery
+  - polyglot-c-py
+  - polyglot-rust-c
+  - portfolio-optimization
+  - protein-assembly
+  - prove-plus-comm
+  - pypi-server
+  - pytorch-model-recovery
+  - qemu-alpine-ssh
+  - qemu-startup
+  - query-optimize
+  - raman-fitting
+  - regex-chess
+  - regex-log
+  - rstan-to-pystan
+  - sam-cell-seg
+  - sanitize-git-repo
+  - schemelike-metacircular-eval
+  - sparql-university
+  - sqlite-db-truncate
+  - sqlite-with-gcov
+  - torch-pipeline-parallelism
+  - train-fasttext
+  - tune-mjcf
+  - video-processing
+  - vulnerable-secret
+  - winning-avg-corewars

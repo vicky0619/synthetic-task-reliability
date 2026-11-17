@@ -42,85 +42,52 @@ trials with no reward and their exception type.
 - **Fireworks: about $93** (DeepSeek-V3.2 deployment, 87 min at about $64/h). Deployment deleted; nothing left running.
 - Babel GPUs (vLLM for the 8–9B models) are free.
 
-## What is left: 13 rerun jobs, 333 trials, about $62 Modal
+## What is left: 13 rerun jobs, 333 trials, about $62 Modal (round `rerun2`)
 
-A rerun job runs the same trial count for every task, so the gaps are split by how many trials each task
-still needs: `tasks/rerun1/<set>__<model>.need<N>.txt` → `configs/jobs/<set>__<model>__full-rerun1-n<N>.yaml`
-(N trials per task). This runs exactly the missing 333 trials, not 651.
+**All results are Modal-only.** A 2026-11-17 attempt (`rerun1`) ran the gaps on Sail, but Sail can't build
+non-Debian images (8 TerminalWorld tasks on CentOS/Rocky/Tarantool) or the TB2 `qemu-*` images, so providers
+are not interchangeable. `rerun1` results are not used; `jobs/*rerun1*` stay on disk only as a record.
 
-Pick a **bundle**, claim it in the group chat, then run it. Bundles are independent.
+A rerun job runs the same trial count for every task, so `scripts/make_rerun.py` splits the gaps by how many
+trials each task still needs: `tasks/rerun2/<set>__<model>.need<N>.txt` → `configs/jobs/<set>__<model>__full-rerun2-n<N>.yaml`.
+It counts only the Modal results CSVs, so it reruns exactly the 333 missing trials.
 
-| Bundle | `FILTER` | Jobs | Trials | Est. Modal | Priority |
-| --- | --- | --- | --- | --- | --- |
-| E6 Nemotron | `nemotron__` | q8 n1, nt8 n1 | 82 | ~$10 | high (E6) |
-| E6 TerminalWorld | `terminalworld__` | q8 n1/n2, nt8 n1/n2 | 43 | ~$8 | high (E6) |
-| E5 TB2 pair | `tb2__qwen3-8b` and `tb2__nemotron` | q8 n1/n2/n3, nt8 n1 | 81 | ~$16 | high (E5 pair, A4) |
-| E5 TB2 Qwen3.5-9B | `qwen3.5-9b` | q35 n1/n2/n3 | 127 | ~$29 | low: the plan's budget fallback drops this model first |
+| Bundle | `FILTER` | Trials | Est. Modal |
+| --- | --- | --- | --- |
+| E6 Nemotron | `nemotron__` | 82 | ~$10 |
+| E6 TerminalWorld | `terminalworld__` | 43 | ~$8 |
+| E5 TB2 pair | `tb2__qwen3-8b` and `tb2__nemotron` | 81 | ~$16 |
+| E5 TB2 Qwen3.5-9B | `qwen3.5-9b` | 127 | ~$29 |
 
-Estimates use each run's mean trial time so far (9–28 min) × $0.72/h; TB2 trials are the long ones.
+Estimates: each run's mean trial time so far (9–28 min) × $0.72 per trial-hour (our Modal rate, builds included).
 
-## How to run a bundle
+## How to run a round
 
-You need a Babel account and a Modal workspace with credit (each person pays for their own bundle).
+You need a Babel account and a Modal workspace with credit. One-time setup: "One-time setup on Babel" in
+`docs/e5-e6-runs.md`. To bill someone else's Modal workspace, get invited to it, then
+`uv run modal token new --profile <name>` and prefix commands with `MODAL_PROFILE=<name>`.
 
-1. **One-time setup** (repo, `uv sync`, `data/` and `jobs/` symlinks on `/data`, `.env`, task download):
-   follow "One-time setup on Babel" in `docs/e5-e6-runs.md`. Check `uv run modal token info` shows your
-   workspace. You only need the task sets of your bundle prepared (TB2 is downloaded by Harbor itself).
-2. **Get the branch:** `git fetch && git checkout p2 && git pull`.
-3. **Submit** from the repo root (add `SBATCH_EXTRA="--account=<acct>"` if your default account differs):
-   ```bash
-   bash scripts/babel/submit_p2.sh rerun nemotron__          # FILTER from the table
-   ```
-   One L40S job per config, named `r1-<model>-<set>-n<N>`. First run downloads model weights (about 10 min).
-   Preemption is handled: Slurm requeues the job and it resumes where it stopped.
-4. **Watch:**
-   ```bash
-   squeue --me -o "%i %j %T %M %N"
-   tail -n 20 logs/r1-*.out
-   grep -l "spend limit" logs/r1-*.out     # Modal ran out: top up, then resubmit the same command (it resumes)
-   ```
-5. **Collect and commit** once `squeue` shows none of your `r1-*` jobs:
-   ```bash
-   bash scripts/babel/submit_p2.sh collect     # writes results/e6_<model>.rerun1.csv, results/e5_tb2.rerun1.csv
-   git add results/*.rerun1*.csv && git commit -m "results: rerun1 <bundle>" && git push
-   ```
-   If two people collect different bundles of the same file (for example both E6 bundles), the second one
-   should `git pull` first and commit theirs under a different name, e.g. `results/e6_qwen3-8b.rerun1-tw.csv`.
-   **Never commit `jobs/` or `.env`.**
-
-### Running a bundle on Sail instead of Modal
-
-Harbor also supports Sail (`harbor[sail]` is installed). Put `SAIL_API_KEY` in `.env`, then:
 ```bash
-bash scripts/babel/submit_p2.sh sail-check          # free check: oracle solves 1 TB2 task on Sail (no GPU, minutes)
-bash scripts/babel/submit_p2.sh smoke-sail          # 1 TB2 task with qwen3.5-9b via vLLM, sandbox on Sail
-HARBOR_ENV=sail bash scripts/babel/submit_p2.sh rerun qwen3.5-9b
+git pull
+MODAL_PROFILE=<name> ROUND=rerun2 bash scripts/babel/submit_p2.sh rerun             # all 13 jobs, or add a FILTER
+squeue --me -o "%i %j %T %M %N"; tail -n 20 logs/r2-*.out
+MODAL_PROFILE=<name> uv run modal billing summary                                   # spend so far
+ROUND=rerun2 bash scripts/babel/submit_p2.sh collect     # results/e6_<model>.rerun2.csv, results/e5_tb2.rerun2.csv
+git add results/*.rerun2*.csv && git commit -m "results: rerun2" && git push
 ```
-`HARBOR_ENV` applies to fresh runs; a resumed job keeps the provider it started with. Mixing providers can change
-results (Modal blocks some things a Sail VM allows; see `docs/e7-sanity.md`), so prefer Sail for the Qwen3.5-9B
-bundle (not part of the matched pair) and say in the report which trials ran where. The provider of each job is in
-`jobs/<job>/config.json` (`environment.type`).
+The submit step prints the Modal workspace it will bill; check it before jobs start. It also refuses to
+resume a job folder saved with another provider, and `collect` skips any non-Modal job.
+If Modal runs out mid-round, top up and run the same submit command again (jobs resume).
 
-Rules: never submit a bundle someone else has claimed (two jobs with the same job name corrupt results only
-on the same filesystem, but double runs waste money). Don't edit the rerun configs; regenerate them instead
-(see below).
+Next round, if gaps remain: `uv run python scripts/make_rerun.py rerun3 --after rerun2`, then `ROUND=rerun3`.
+Never commit `jobs/` or `.env`; never submit a bundle someone else has claimed.
 
 ## For the analysis
 
+- Use only Modal results: the first-pass CSVs plus `*.rerun2.csv` (and later rounds), never `rerun1`.
 - List the rerun CSVs after the originals; `analysis/load_results.py` renumbers trials across files.
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
 - If Qwen3.5-9B is not rerun, it has 140 trials covering all 89 TB2 tasks unevenly; report it as partial.
-
-## Regenerating the rerun lists (after a rerun round)
-
-```bash
-uv run python scripts/missing_trials.py tasks/tb2.txt results/e5_tb2.csv \
-  --model qwen3-8b --task-set tb2 --trials 3 --out tasks/rerun2/tb2__qwen3-8b.txt --by-need
-uv run python scripts/make_job.py --tier full --models qwen3-8b --task-sets tb2 \
-  --task-list tasks/rerun2/tb2__qwen3-8b.need1.txt --attempts 1 --suffix=-rerun2-n1
-```
-`missing_trials.py` reads a single CSV; concatenate the original and rerun CSVs first (same header) when
-computing a second round. `submit_p2.sh rerun` only picks up `-rerun1-` configs; change the glob for round 2.
 
 ## Known issues fixed on this branch
 
