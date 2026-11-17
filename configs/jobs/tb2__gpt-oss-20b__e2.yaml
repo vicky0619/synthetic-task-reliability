@@ -1,0 +1,36 @@
+job_name: tb2__gpt-oss-20b__e2
+n_attempts: 3
+n_concurrent_trials: 8
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/openai/gpt-oss-20b
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8003/v1
+    model_info:
+      max_input_tokens: 131072
+      max_output_tokens: 131072
+    max_turns: 200
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - bn-fit-modify
+  - build-pmars
+  - chess-best-move
+  - count-dataset-tokens
+  - crack-7z-hash
+  - large-scale-text-editing
+  - largest-eigenval
+  - merge-diff-arc-agi-task
+  - path-tracing-reverse
+  - prove-plus-comm
+  - rstan-to-pystan
+  - sam-cell-seg
+  - sqlite-with-gcov
+  - torch-pipeline-parallelism
+  - winning-avg-corewars

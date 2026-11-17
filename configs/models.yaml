@@ -36,6 +36,7 @@ gpt-oss-20b:
   model_info: {max_input_tokens: 131072, max_output_tokens: 131072}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+  public_sets: [tb2]
 # Chat completion only, NOT yet run through Terminus-2. No reasoning parser (non-thinking model).
 qwen3-coder-30b:
   model_name: openai/Qwen/Qwen3-Coder-30B-A3B-Instruct
