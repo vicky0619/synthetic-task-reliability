@@ -3,8 +3,9 @@
 Works on a generated job YAML (configs/jobs/*.yaml), on one saved config.json, or on a whole job
 directory (--job-dir). Resuming needs the job directory form: `harbor job resume` compares every
 finished trial's own config.json with the job config, so after vLLM comes back on a new port the
-job config and all trial configs must be changed together, or resume fails with
-"Existing trial config does not match planned job config". Only agents that already have an
+job config, all trial configs and lock.json (which records each planned trial's agent kwargs)
+must be changed together, or resume fails with "Existing trial config does not match planned job
+config" or "already has a lock.json that does not match the resolved job lock". Only agents that already have an
 api_base (Babel-served models) are changed.
 
   python scripts/set_api_base.py configs/jobs/nemotron__qwen3-8b__full.yaml http://localhost:8123/v1 \
@@ -48,11 +49,25 @@ def rewrite_file(path, url, out=None):
     return cfg, n
 
 
+def rewrite_lock(path, url):
+    """Rewrite api_base in every planned trial of a Harbor lock.json. Returns trials changed."""
+    if not path.exists():
+        return 0
+    lock = json.loads(path.read_text())
+    n = sum(set_api_base(t, url) for t in lock.get("trials") or [])
+    if n:
+        path.write_text(json.dumps(lock, indent=4))
+    return n
+
+
 def rewrite_job_dir(job_dir, url):
-    """Rewrite the job config.json and every trial's config.json. Returns (job changed, trials changed)."""
+    """Rewrite the job config.json, every trial's config.json and lock.json.
+
+    Returns (job changed, trials changed, lock trials changed)."""
     _, n_job = rewrite_file(job_dir / "config.json", url)
     n_trials = sum(rewrite_file(p, url)[1] > 0 for p in sorted(job_dir.glob("*/config.json")))
-    return n_job, n_trials
+    n_lock = rewrite_lock(job_dir / "lock.json", url)
+    return n_job, n_trials, n_lock
 
 
 def main(argv=None):
@@ -63,10 +78,10 @@ def main(argv=None):
     ap.add_argument("--job-dir", type=Path, help="rewrite a job directory (job + trial configs)")
     args = ap.parse_args(argv)
     if args.job_dir:
-        n_job, n_trials = rewrite_job_dir(args.job_dir, args.url)
+        n_job, n_trials, n_lock = rewrite_job_dir(args.job_dir, args.url)
         if not n_job:
             raise SystemExit(f"{args.job_dir}/config.json: no agent with an api_base")
-        print(f"{args.job_dir.name}: job config and {n_trials} trial configs -> {args.url}")
+        print(f"{args.job_dir.name}: job config, {n_trials} trial configs and {n_lock} lock trials -> {args.url}")
         return
     if args.config is None:
         ap.error("give a config file or --job-dir")
