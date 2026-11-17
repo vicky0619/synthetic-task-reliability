@@ -22,13 +22,15 @@ DATASETS = {
 }
 
 
-def build_job(alias, task_set, tier, run_cfg, models, task_ids):
+def build_job(alias, task_set, tier, run_cfg, models, task_ids, suffix=""):
     if "__" in alias:
         raise ValueError(f"alias must not contain '__': {alias}")
     if task_set not in TASK_SETS:
         raise ValueError(f"unknown task set: {task_set}")
     if tier not in TIERS:
         raise ValueError(f"unknown tier: {tier}")
+    if "__" in suffix:
+        raise ValueError(f"suffix must not contain '__': {suffix}")
     model = models[alias]
     agent_cfg = run_cfg["agent"]
     if model.get("agent") in NON_LLM_AGENTS:
@@ -45,7 +47,7 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids):
         if kwargs:
             agent["kwargs"] = kwargs
     return {
-        "job_name": f"{task_set}__{alias}__{tier}",
+        "job_name": f"{task_set}__{alias}__{tier}{suffix}",
         "n_attempts": run_cfg["trials"][task_set] if tier == "full" else 1,
         "n_concurrent_trials": run_cfg["n_concurrent_trials"],
         "retry": dict(run_cfg["retry"]),
@@ -76,7 +78,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--tier", required=True, choices=TIERS)
     p.add_argument("--models", help="comma-separated aliases (default: all)")
+    p.add_argument("--task-sets", help="comma-separated task sets (default: all)")
+    p.add_argument("--task-list", type=Path,
+                   help="run these task IDs instead of tasks/<set>.txt (needs one task set)")
+    p.add_argument("--suffix", default="", help="appended to the tier in the job name, e.g. -rerun1 (write as --suffix=-rerun1)")
     args = p.parse_args()
+    task_sets = args.task_sets.split(",") if args.task_sets else list(TASK_SETS)
+    if args.task_list and len(task_sets) != 1:
+        p.error("--task-list needs exactly one --task-sets value")
     run_cfg = yaml.safe_load((ROOT / "configs/run.yaml").read_text())
     models = yaml.safe_load((ROOT / "configs/models.yaml").read_text())
     aliases = args.models.split(",") if args.models else list(models)
@@ -87,13 +96,13 @@ def main():
         if "fireworks_shape" in models[alias]:
             print(f"skipped {alias}: needs a deployment, run scripts/run_fireworks_deployment.py")
             continue
-        for task_set in TASK_SETS:
+        for task_set in task_sets:
             if (alias, task_set) not in wanted:
                 print(f"skipped {task_set}__{alias}: public data or not in task_sets")
                 continue
             name = f"pilot_{task_set}" if args.tier == "pilot" else task_set
-            ids = (ROOT / "tasks" / f"{name}.txt").read_text().split()
-            job = build_job(alias, task_set, args.tier, run_cfg, models, ids)
+            ids = (args.task_list or ROOT / "tasks" / f"{name}.txt").read_text().split()
+            job = build_job(alias, task_set, args.tier, run_cfg, models, ids, args.suffix)
             path = out_dir / f"{job['job_name']}.yaml"
             path.write_text(yaml.safe_dump(job, sort_keys=False))
             print(path.relative_to(ROOT))
