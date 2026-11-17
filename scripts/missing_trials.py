@@ -11,8 +11,11 @@ Usage:
 Then make a rerun job and collect it into a second CSV:
   python scripts/make_job.py --tier full --models qwen3-8b --task-sets nemotron \
       --task-list tasks/rest_nemotron__qwen3-8b.txt --suffix=-rerun1
-analysis/load_results.py renumbers trials across files, so the rerun adds trials. A rerun runs the
-full trial count per task; cap with --max-trials in the analysis if a task ends up with extra trials.
+analysis/load_results.py renumbers trials across files, so the rerun adds trials. A rerun job runs the
+same trial count for every task, so a plain --out list reruns the full count even for a task that
+misses only one trial. With --by-need, the list is split by how many trials each task still needs
+(<out stem>.need<N>.txt); make one job per file with `make_job.py --attempts N` to run exactly the
+missing trials.
 """
 import argparse
 import csv
@@ -57,6 +60,8 @@ def main(argv=None):
     ap.add_argument("--trials", type=int, required=True)
     ap.add_argument("--include-broken", action="store_true", help="also rerun build/verifier failures")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--by-need", action="store_true",
+                    help="also write <out stem>.need<N>.txt per number of missing trials")
     args = ap.parse_args(argv)
     ids = args.task_list.read_text().split()
     done = count_trials(args.results_csv, args.model, args.task_set)
@@ -69,7 +74,20 @@ def main(argv=None):
     if args.out:
         args.out.write_text("".join(f"{t}\n" for t in sorted(need)))
         print(f"wrote {args.out}")
+        if args.by_need:
+            for p in write_by_need(need, args.out):
+                print(f"wrote {p}")
     return need
+
+
+def write_by_need(need, out):
+    """Write one task list per number of missing trials. Returns the paths written."""
+    paths = []
+    for n in sorted(set(need.values())):
+        p = out.with_name(f"{out.stem}.need{n}{out.suffix}")
+        p.write_text("".join(f"{t}\n" for t in sorted(t for t, k in need.items() if k == n)))
+        paths.append(p)
+    return paths
 
 
 if __name__ == "__main__":

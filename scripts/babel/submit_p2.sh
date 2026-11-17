@@ -3,13 +3,16 @@
 #   bash scripts/babel/submit_p2.sh smoke     # 7 jobs, 1 task each (run first)
 #   bash scripts/babel/submit_p2.sh full      # 7 full jobs (E6 pair, E5 pair, E5 qwen3.5-9b)
 #   bash scripts/babel/submit_p2.sh check     # collect and print the smoke results
+#   bash scripts/babel/submit_p2.sh rerun [FILTER]  # rerun1 gap jobs (configs/jobs/*__full-rerun1-*.yaml);
+#                                             # FILTER keeps job names containing it, e.g. qwen3.5-9b or tb2__qwen3-8b
+#   bash scripts/babel/submit_p2.sh collect   # write results/{e5_tb2,e6_<model>}.rerun1.csv from finished reruns
 # Run from the repo root. Extra sbatch flags can go in SBATCH_EXTRA, e.g.
 #   SBATCH_EXTRA="--account=<acct>" bash scripts/babel/submit_p2.sh full
 # Resubmitting a full job resumes it (see run_with_vllm.sbatch); never submit the same job twice at once.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p logs
-MODE="${1:?usage: submit_p2.sh smoke|full|check}"
+MODE="${1:?usage: submit_p2.sh smoke|full|check|rerun|collect}"
 RUN=scripts/babel/run_with_vllm.sbatch
 PAIR_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=40960"
 Q35_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=131072"
@@ -45,6 +48,31 @@ case "$MODE" in
     uv run python scripts/collect_results.py jobs/*__pilot-smoke --out results/smoke_p2.csv
     column -s, -t results/smoke_p2.csv; echo; column -s, -t results/smoke_p2.errors.csv
     ;;
-  *) echo "usage: submit_p2.sh smoke|full|check" >&2; exit 1 ;;
+  rerun)
+    shopt -s nullglob
+    for cfg in configs/jobs/*__full-rerun1-*.yaml; do
+      job=$(basename "$cfg" .yaml)                  # <set>__<alias>__full-rerun1-n<N>
+      [[ "$job" == *"${2:-}"* ]] || continue
+      set=${job%%__*}; alias=${job#*__}; alias=${alias%%__*}; n=${job##*-}
+      case "$alias" in
+        qwen3-8b)             hf=Qwen/Qwen3-8B;               env=$PAIR_ENV ;;
+        nemotron-terminal-8b) hf=nvidia/Nemotron-Terminal-8B; env=$PAIR_ENV ;;
+        qwen3.5-9b)           hf=Qwen/Qwen3.5-9B;             env=$Q35_ENV ;;
+        *) echo "skip $job: unknown model $alias" >&2; continue ;;
+      esac
+      short=$(echo "$alias" | sed 's/nemotron-terminal-8b/nt8/;s/qwen3.5-9b/q35/;s/qwen3-8b/q8/')
+      submit "r1-${short}-${set}-${n}" "$env" "$hf" "$cfg"
+    done
+    ;;
+  collect)
+    shopt -s nullglob
+    for m in qwen3-8b nemotron-terminal-8b; do
+      d=(jobs/{nemotron,terminalworld}__${m}__full-rerun1-n*)
+      [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --out "results/e6_${m}.rerun1.csv"
+    done
+    d=(jobs/tb2__*__full-rerun1-n*)
+    [ ${#d[@]} -gt 0 ] && uv run python scripts/collect_results.py "${d[@]}" --out results/e5_tb2.rerun1.csv
+    ;;
+  *) echo "usage: submit_p2.sh smoke|full|check|rerun|collect" >&2; exit 1 ;;
 esac
 squeue --me -o "%i %j %T %M %N"

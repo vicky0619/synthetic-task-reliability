@@ -84,3 +84,11 @@ def test_set_api_base_job_dir_rewrites_trial_configs(tmp_path):
     for t in ("t1", "t2"):
         k = json.loads((job / t / "config.json").read_text())["agent"]["kwargs"]
         assert k == {"api_base": "http://localhost:9999/v1", "temperature": 0.7}
+
+
+def test_write_by_need_splits_tasks_by_missing_trials(tmp_path):
+    out = tmp_path / "rest.txt"
+    paths = mt.write_by_need({"a": 1, "b": 3, "c": 1}, out)
+    assert [p.name for p in paths] == ["rest.need1.txt", "rest.need3.txt"]
+    assert paths[0].read_text().split() == ["a", "c"]
+    assert paths[1].read_text().split() == ["b"]

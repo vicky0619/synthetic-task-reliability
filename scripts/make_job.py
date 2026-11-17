@@ -22,7 +22,8 @@ DATASETS = {
 }
 
 
-def build_job(alias, task_set, tier, run_cfg, models, task_ids, suffix=""):
+def build_job(alias, task_set, tier, run_cfg, models, task_ids, suffix="", attempts=None):
+    """attempts overrides the trial count per task (used by reruns that need fewer trials)."""
     if "__" in alias:
         raise ValueError(f"alias must not contain '__': {alias}")
     if task_set not in TASK_SETS:
@@ -48,7 +49,7 @@ def build_job(alias, task_set, tier, run_cfg, models, task_ids, suffix=""):
             agent["kwargs"] = kwargs
     return {
         "job_name": f"{task_set}__{alias}__{tier}{suffix}",
-        "n_attempts": run_cfg["trials"][task_set] if tier == "full" else 1,
+        "n_attempts": attempts or (run_cfg["trials"][task_set] if tier == "full" else 1),
         "n_concurrent_trials": run_cfg["n_concurrent_trials"],
         "retry": dict(run_cfg["retry"]),
         "environment": dict(run_cfg["environment"]),
@@ -82,6 +83,8 @@ def main():
     p.add_argument("--task-list", type=Path,
                    help="run these task IDs instead of tasks/<set>.txt (needs one task set)")
     p.add_argument("--suffix", default="", help="appended to the tier in the job name, e.g. -rerun1 (write as --suffix=-rerun1)")
+    p.add_argument("--attempts", type=int,
+                   help="trials per task instead of the tier's count (reruns, see scripts/missing_trials.py --by-need)")
     args = p.parse_args()
     task_sets = args.task_sets.split(",") if args.task_sets else list(TASK_SETS)
     if args.task_list and len(task_sets) != 1:
@@ -102,7 +105,7 @@ def main():
                 continue
             name = f"pilot_{task_set}" if args.tier == "pilot" else task_set
             ids = (args.task_list or ROOT / "tasks" / f"{name}.txt").read_text().split()
-            job = build_job(alias, task_set, args.tier, run_cfg, models, ids, args.suffix)
+            job = build_job(alias, task_set, args.tier, run_cfg, models, ids, args.suffix, args.attempts)
             path = out_dir / f"{job['job_name']}.yaml"
             path.write_text(yaml.safe_dump(job, sort_keys=False))
             print(path.relative_to(ROOT))
