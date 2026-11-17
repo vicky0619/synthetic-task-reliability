@@ -1,0 +1,54 @@
+job_name: tb2__qwen3.5-9b__full-rerun1-n2
+n_attempts: 2
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/Qwen/Qwen3.5-9B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8005/v1
+    model_info:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - bn-fit-modify
+  - build-cython-ext
+  - build-pmars
+  - circuit-fibsqrt
+  - code-from-image
+  - constraints-scheduling
+  - dna-assembly
+  - dna-insert
+  - feal-differential-cryptanalysis
+  - filter-js-from-html
+  - financial-document-processor
+  - fix-ocaml-gc
+  - git-leak-recovery
+  - large-scale-text-editing
+  - mailman
+  - mcmc-sampling-stan
+  - model-extraction-relu-logits
+  - mteb-leaderboard
+  - nginx-request-logging
+  - openssl-selfsigned-cert
+  - polyglot-c-py
+  - protein-assembly
+  - pytorch-model-recovery
+  - qemu-alpine-ssh
+  - query-optimize
+  - regex-log
+  - rstan-to-pystan
+  - sam-cell-seg
+  - sanitize-git-repo
+  - sparql-university
+  - sqlite-db-truncate
+  - sqlite-with-gcov
+  - train-fasttext
+  - vulnerable-secret

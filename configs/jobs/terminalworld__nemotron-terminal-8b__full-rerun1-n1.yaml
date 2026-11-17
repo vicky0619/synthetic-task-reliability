@@ -1,0 +1,43 @@
+job_name: terminalworld__nemotron-terminal-8b__full-rerun1-n1
+n_attempts: 1
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/nvidia/Nemotron-Terminal-8B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8002/v1
+    model_info:
+      max_input_tokens: 40960
+      max_output_tokens: 32768
+datasets:
+- path: data/tasks/terminalworld
+  task_names:
+  - tw_479372
+  - tw_513637
+  - tw_513774
+  - tw_522753
+  - tw_556754
+  - tw_569867
+  - tw_586787
+  - tw_590773
+  - tw_649919
+  - tw_650591
+  - tw_684031
+  - tw_709166
+  - tw_712739
+  - tw_713454
+  - tw_714449
+  - tw_717308
+  - tw_732042
+  - tw_739013
+  - tw_739272
+  - tw_744062
+  - tw_768161
+  - tw_7829
+  - tw_8593
+  - tw_99185
