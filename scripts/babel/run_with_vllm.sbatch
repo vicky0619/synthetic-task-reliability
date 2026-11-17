@@ -35,11 +35,15 @@ BASE="/data/user_data/${USER}/str"
 export HF_HOME="${BASE}/hf" UV_CACHE_DIR="${BASE}/uv-cache" VLLM_CACHE_ROOT="${BASE}/vllm-cache"
 VENV="${BASE}/venv-vllm-${VLLM_VERSION}"
 mkdir -p "$HF_HOME" "$UV_CACHE_DIR" "$VLLM_CACHE_ROOT" logs
-if [ ! -x "${VENV}/bin/vllm" ]; then
-  uv venv --python 3.12 "$VENV"
-  uv pip install --python "${VENV}/bin/python" "vllm==${VLLM_VERSION}"
-fi
-uv pip install --python "${VENV}/bin/python" ninja
+# Several jobs can start at once and share this venv: install under a lock so only one builds it.
+(
+  flock 9
+  if [ ! -x "${VENV}/bin/vllm" ]; then
+    uv venv --allow-existing --python 3.12 "$VENV"
+    uv pip install --python "${VENV}/bin/python" "vllm==${VLLM_VERSION}"
+  fi
+  uv pip install --python "${VENV}/bin/python" ninja
+) 9>"${BASE}/.venv-vllm-${VLLM_VERSION}.lock"
 TP="${SLURM_GPUS_ON_NODE:?submit with --gres=gpu:L40S:<n>}"
 
 PORT=$((8100 + RANDOM % 800))
