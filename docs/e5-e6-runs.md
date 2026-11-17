@@ -36,16 +36,32 @@ job directory, see `docs/runnability.md`).
 ## One-time setup on Babel
 
 ```bash
-ssh babel
+ssh babel     # or an interactive job; sbatch works from compute nodes too
 git clone https://github.com/vicky0619/synthetic-task-reliability.git ~/synthetic-task-reliability
 cd ~/synthetic-task-reliability && git checkout p2
 mkdir -p logs
 curl -LsSf https://astral.sh/uv/install.sh | sh     # if uv is missing
-cp .env.example .env && chmod 600 .env               # fill in MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, HF_TOKEN
-sacctmgr show assoc user=$USER format=account,qos    # your <account>
+uv sync
+sacctmgr show assoc user=$USER format=account,qos    # your <account>; needs preempt_qos (GPU) and preempt_cpu_qos
 ```
 
-Download and prepare the tasks on a CPU node (`/data` is only mounted on compute nodes, so the HF cache goes there):
+**Storage.** Home quotas are small, and `jobs/` (trajectories) and `data/` (tasks) grow to several GB. Keep both on `/data`.
+`/data` is mounted on compute nodes only, so run this from a compute node:
+```bash
+mkdir -p /data/user_data/$USER/str/{data,jobs}
+ln -sfn /data/user_data/$USER/str/data data && ln -sfn /data/user_data/$USER/str/jobs jobs
+```
+
+**Keys (`.env`, `chmod 600`, never commit).** `cp .env.example .env`, then:
+- `FIREWORKS_AI_API_KEY`: only for the DeepSeek run (Fireworks dashboard → API Keys; the account needs billing set up
+  for on-demand deployments).
+- Modal: if `uv run modal token info` already shows your workspace (token in `~/.modal.toml`), **delete the empty
+  `MODAL_TOKEN_ID=` / `MODAL_TOKEN_SECRET=` lines** so they don't override it with empty values. Otherwise run
+  `uv run modal token new`, or paste a token pair from Modal dashboard → Settings → API Tokens. Check that the workspace
+  has credit or billing for about $80–170.
+- `HF_TOKEN`: optional (the datasets are public); it avoids rate limits.
+
+Download and prepare the tasks on a CPU node:
 
 ```bash
 sbatch --account=<account> --job-name=prep-tasks --export=ALL,HF_HOME=/data/user_data/$USER/str/hf,UV_CACHE_DIR=/data/user_data/$USER/str/uv-cache \
@@ -55,9 +71,35 @@ ls data/tasks/nemotron | wc -l    # 300
 ls data/tasks/terminalworld | wc -l   # 100
 ```
 
-Check your home quota (`quota -s` or `du -sh ~/synthetic-task-reliability`). If `data/` is too big,
-move it to `/data/user_data/$USER/str/data` and symlink it. Jobs only read it on compute nodes, where
-`/data` is mounted.
+Partitions: the scripts default to `--partition=preempt` (GPU QoS `preempt_qos`, CPU QoS `preempt_cpu_qos`).
+If your group has its own partition (for example `msp` / `msp-cpu`), add `--partition=<p> --qos=<q>` to `sbatch`; it
+overrides the script's defaults.
+
+## E4 help: DeepSeek-V3.2 on the remaining Nemotron tasks (for P1)
+
+Fireworks has no serverless DeepSeek-V3.2. `scripts/run_fireworks_deployment.py` rents an 8×H200 deployment
+(about $64/h), runs a smoke trial, runs the job, and deletes the deployment. Background: `docs/fireworks-deployment.md`.
+Running the client as a Babel CPU job means no laptop can fall asleep and leave the deployment billing.
+
+```bash
+cd ~/synthetic-task-reliability
+set -a; . ./.env; set +a
+uv run python scripts/run_fireworks_deployment.py --cleanup        # key check; no output = OK
+
+# 194 tasks = the 224 left minus the 30 that every analysis drops (tasks/exclude_analysis.txt).
+# Use tasks/e4_deepseek_nemotron_rest.txt instead for all 224 (P1's choice).
+sbatch --account=<account> --job-name=ds-nemo-rest scripts/babel/run_job.sbatch \
+  uv run python scripts/run_fireworks_deployment.py --alias deepseek-v3.2 --task-set nemotron \
+    --tasks tasks/e4_deepseek_nemotron_rest_analysed.txt \
+    --max-minutes 90 --concurrency 32 --smoke-task easy__data_querying_task_3238
+tail -f logs/ds-nemo-rest-*.out
+```
+Cost cap: 90 min × $64/h = **$96**. When it ends:
+1. The log ends with `deployment lived N min` and a `rows, errors, unfinished` line.
+2. **Fireworks dashboard → Deployments must be empty.** If not, or if the Slurm job died or was preempted, run
+   `--cleanup` again right away.
+3. Send `results/nemotron__deepseek-v3.2__full-*.csv` and `.errors.csv` to P1 and commit them. Never commit `jobs/`.
+4. Gaps: `uv run python scripts/missing_trials.py tasks/e4_deepseek_nemotron_rest_analysed.txt results/nemotron__deepseek-v3.2__full-<new>.csv --model deepseek-v3.2 --task-set nemotron --trials 1 --out tasks/e4_deepseek_nemotron_rest2.txt`.
 
 ## Step 1: smoke tests (1 task each, about 10–30 min including first weight download)
 
@@ -145,16 +187,24 @@ List the rerun CSVs after the originals when running the analysis. Trials are re
 
 ## Step 5: analysis
 
+Analysis convention (P3's E7 recommendations): always drop `tasks/exclude_analysis.txt` (56 tasks). Drop
+`tasks/tb2_unstable.txt` (11 TB2 tasks broken since the public runs) whenever our TB2 runs meet public ones.
+
 ```bash
-# A4: main numbers, then clean tasks only, with per-stratum breakdown
-uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv --out results/a4_inflation.csv --by-stratum
-uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv --out results/a4_inflation_clean.csv \
-  --exclude-flags results/e7_sanity_flags.csv --by-stratum
-# A5: needs P1's E4 CSVs (DeepSeek-V3.2 complete on Nemotron) + public TB2
-uv run python analysis/a5_self_preference.py results/e4_*.csv results/tb2_public.csv --out results/a5_self_preference.csv
+EX="--exclude tasks/exclude_analysis.txt"
+# A4: main (all 89 TB2 tasks) and the 78-stable-task check
+uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv $EX --by-stratum --label main \
+  --out results/a4_inflation.csv
+uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv $EX --exclude tasks/tb2_unstable.txt \
+  --label tb2_stable --out results/a4_inflation_tb2stable.csv
+# A5: needs DeepSeek-V3.2 on Nemotron and TW, plus >= 2 more models on all three sets
+uv run python analysis/a5_self_preference.py results/e4_*.csv results/nemotron__deepseek-v3.2__*.csv \
+  results/e5_tb2.csv results/e6_*.csv results/tb2_public.csv $EX --exclude tasks/tb2_unstable.txt \
+  --out results/a5_self_preference.csv
 # Data-section tables
 uv run python analysis/data_stats.py > docs/data_tables.md
 ```
+List every result file once. Pilot and smoke CSVs would count as extra trials.
 
 ## Cancel or clean up
 

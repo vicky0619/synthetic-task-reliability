@@ -34,9 +34,14 @@ See `docs/e7-sanity.md`. Summary: TB2 78/89 ok (9 oracle_fail, 2 oracle_timeout)
 (6 build_fail, 23 oracle_fail); Nemotron 265 unverified, 34 `verifier_broken` (every `dependency_management`
 task: the shared `test.sh` needs `pip`, which those images don't have), 1 `noop_pass`.
 
-Analysis convention (A4, A5): main numbers use every task with a reward. A "clean" sensitivity check drops tasks
-flagged `build_fail`, `verifier_broken`, `noop_pass`, `oracle_fail` or `oracle_timeout`
-(`analysis/load_results.py: BAD_FLAGS`). Trials with no reward (build or infrastructure errors) count as missing, not as fails.
+Analysis convention (agreed with P3's recommendations): every analysis drops the 56 tasks in
+`tasks/exclude_analysis.txt`: 34 Nemotron `dependency_management` (reward depends on `pip` being left
+installed), 1 Nemotron noop_pass, 6 TerminalWorld build failures, and 15 TerminalWorld tasks whose reference solution
+needs privileges the Modal sandbox lacks. That leaves **Nemotron 265, TerminalWorld 79, TB2 89**. The 8 other
+TerminalWorld oracle failures stay in, flagged for A7 and A8. On TB2, 11 tasks broke after the public runs (dependency drift, sandbox
+limits; `tasks/tb2_unstable.txt`). Wherever our runs are compared with public runs, TB2 uses the **78 stable tasks**.
+Trials with no reward (build or infrastructure errors) count as missing, not as fails. With all 34
+`dependency_management` tasks gone, the Nemotron category comparison has 8 categories, not 9.
 
 ## Training-data overlap (to check)
 
