@@ -17,7 +17,7 @@ Q35_ENV="--export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=131072"
 submit() {  # <job-name> <export> <hf-id> <config>
   local name=$1 env=$2 model=$3 cfg=$4
   [ -f "$cfg" ] || { echo "missing $cfg" >&2; exit 1; }
-  if squeue --me -h -o "%j" | grep -qx "$name"; then
+  if squeue --me -h -t PENDING,RUNNING,CONFIGURING,SUSPENDED,REQUEUED -o "%j" | grep -qx "$name"; then
     echo "skip $name: already queued or running"; return
   fi
   # shellcheck disable=SC2086
