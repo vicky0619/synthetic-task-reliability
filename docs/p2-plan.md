@@ -10,6 +10,16 @@ Deadlines: E5 and E6 runs by **Nov 21**, A4 and A5 by **Nov 24**, poster draft b
 
 ---
 
+## Status (2026-11-16)
+
+Implemented on `p2`: model settings, pilot/smoke/full job configs, `scripts/babel/run_with_vllm.sbatch`
+(vLLM + Harbor on one Babel GPU node, survives preemption), `scripts/set_api_base.py`, `scripts/missing_trials.py`,
+`make_job.py --task-sets/--task-list/--suffix`, `analysis/{load_results,a4_inflation,a5_self_preference,data_stats}.py`
+with tests, `docs/data.md`, `docs/data_tables.md`. Run commands: **`docs/e5-e6-runs.md`**.
+Decision 1 is drafted as option (a) in `docs/data.md`, pending team OK. Teacher model confirmed: Pi et al.
+name DeepSeek-V3.2 as the generator of the synthetic tasks and trajectories.
+Next: smoke → pilot → full runs, then A4/A5 on real data. Figures still to do.
+
 ## 1. What already exists (reuse it, don't rebuild)
 
 | Piece | Where | State |
@@ -58,12 +68,12 @@ Not there yet: `qwen3.5-9b` in `models.yaml`, E5 and E6 job configs, any A4 or A
 ### Phase 0: setup (Nov 16–17)
 
 - [x] Create the `p2` branch from `week1-pilot` and merge `p4-clean-public-tb2`. 85/85 tests pass.
-- [ ] Add `qwen3.5-9b` to `configs/models.yaml` (Babel, port 8005, `task_sets` per decision 3) and add a serve
+- [x] Add `qwen3.5-9b` to `configs/models.yaml` (Babel, port 8005, `task_sets` per decision 3) and add a serve
       line to `docs/babel.md`.
-- [ ] Settle decision 2. Set the same `model_info` for `qwen3-8b` and `nemotron-terminal-8b`.
-- [ ] Smoke tests through Terminus-2 (1 task each on `tasks/pilot_*.txt`): `nemotron-terminal-8b` on all 3 sets,
+- [x] Settle decision 2 (40,960 context for both, the paper's eval setting; see `configs/models.yaml`). Set the same `model_info` for `qwen3-8b` and `nemotron-terminal-8b`.
+- [ ] (configs ready: `configs/jobs/*__pilot-smoke.yaml`) Smoke tests through Terminus-2 (1 task each on `tasks/pilot_*.txt`): `nemotron-terminal-8b` on all 3 sets,
       `qwen3.5-9b` on TB2. Watch for tool-call/JSON parse failures, truncated thinking and context overflow.
-- [ ] Generate configs with `make_job.py`:
+- [x] Generate configs with `make_job.py`:
       `{tb2,terminalworld,nemotron}__{qwen3-8b,nemotron-terminal-8b}__full.yaml` and `tb2__qwen3.5-9b__full.yaml`.
 - [ ] Pilot on the 10-task pilot lists for the pair, then run `analysis/estimate_budget.py` for Modal hours and $.
 
