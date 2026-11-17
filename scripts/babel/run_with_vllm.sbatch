@@ -1,6 +1,7 @@
 #!/bin/bash
 # Serve a model with vLLM AND run its Harbor job on the same Babel GPU node (free GPUs, no SSH tunnel).
-# Sandboxes still run on Modal; only the model and the Harbor client live on Babel.
+# Sandboxes run on the job's environment (Modal by default; HARBOR_ENV=sail switches a fresh run to Sail);
+# only the model and the Harbor client live on Babel.
 #
 #   sbatch --account=<account> --job-name=<name> --gres=gpu:L40S:1 \
 #     --export=ALL,REASONING_PARSER=qwen3,MAX_MODEL_LEN=40960 \
@@ -11,7 +12,8 @@
 # saved config.json is re-pointed at it, and `harbor job resume` continues where it stopped.
 # Trials that died from a lost server (RESUME_FILTER exception types) are removed and rerun.
 # Optional env: REASONING_PARSER, MAX_MODEL_LEN (default 40960), EXTRA_VLLM_ARGS,
-#   N_CONCURRENT (overrides the job's n_concurrent_trials), RESUME_FILTER.
+#   N_CONCURRENT (overrides the job's n_concurrent_trials), RESUME_FILTER,
+#   HARBOR_ENV (sandbox provider for a fresh run, e.g. sail; a resume keeps the saved one).
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --requeue
 #SBATCH --partition=preempt
@@ -74,6 +76,7 @@ echo "vllm ready $(date -Is)"
 JOB_NAME=$(uv run python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['job_name'])" "$JOB_YAML")
 EXTRA=()
 [ -n "${N_CONCURRENT:-}" ] && EXTRA+=(-n "$N_CONCURRENT")
+[ -n "${HARBOR_ENV:-}" ] && EXTRA+=(-e "$HARBOR_ENV")
 if [ -f "jobs/${JOB_NAME}/config.json" ]; then
   echo "resuming jobs/${JOB_NAME}"
   uv run python scripts/set_api_base.py --job-dir "jobs/${JOB_NAME}" "$URL"

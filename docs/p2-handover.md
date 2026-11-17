@@ -88,6 +88,19 @@ You need a Babel account and a Modal workspace with credit (each person pays for
    should `git pull` first and commit theirs under a different name, e.g. `results/e6_qwen3-8b.rerun1-tw.csv`.
    **Never commit `jobs/` or `.env`.**
 
+### Running a bundle on Sail instead of Modal
+
+Harbor also supports Sail (`harbor[sail]` is installed). Put `SAIL_API_KEY` in `.env`, then:
+```bash
+bash scripts/babel/submit_p2.sh sail-check          # free check: oracle solves 1 TB2 task on Sail (no GPU, minutes)
+bash scripts/babel/submit_p2.sh smoke-sail          # 1 TB2 task with qwen3.5-9b via vLLM, sandbox on Sail
+HARBOR_ENV=sail bash scripts/babel/submit_p2.sh rerun qwen3.5-9b
+```
+`HARBOR_ENV` applies to fresh runs; a resumed job keeps the provider it started with. Mixing providers can change
+results (Modal blocks some things a Sail VM allows; see `docs/e7-sanity.md`), so prefer Sail for the Qwen3.5-9B
+bundle (not part of the matched pair) and say in the report which trials ran where. The provider of each job is in
+`jobs/<job>/config.json` (`environment.type`).
+
 Rules: never submit a bundle someone else has claimed (two jobs with the same job name corrupt results only
 on the same filesystem, but double runs waste money). Don't edit the rerun configs; regenerate them instead
 (see below).
