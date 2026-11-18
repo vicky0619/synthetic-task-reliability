@@ -1,27 +1,40 @@
 # P2 handover: E4 (DeepSeek), E5, E6 status and how to help finish
 
-Status as of 2026-11-17. Owner: P2. Branch: `p2`.
+Status as of 2026-11-18. Owner: P2. Branch: `p2`.
 
 ## Where things stand
 
-All full runs are finished: **1,632 of 2,025 planned trials** have a reward. The rest stopped mostly
-because the Modal workspace hit its spend limit around 14:00 on 2026-11-17 (`ResourceExhaustedError`).
-**333 trials are left**; everything needed to run them is committed (task lists, job configs, one command).
+**All runs are done** (first pass on 2026-11-17, plus round `rerun2` for the gaps, all on Modal).
+**1,715 of 1,801 planned E5/E6 trials** have a reward. No trial was lost to Modal credit in `rerun2`;
+the 86 still missing are task-side errors or timeouts with no reward, which a rerun is unlikely to fix
+(see "Trials still missing"), so no further round is planned.
 
-| Exp | Model | Task set | Planned | Done | Pass rate | Left to rerun |
+| Exp | Model | Task set | Planned | Scored | Pass rate | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
-| E4 (for P1) | deepseek-v3.2 | Nemotron (rest) | 224 | 207 | 35.7% | 0 (17 errors are task-side) |
-| E6 | qwen3-8b | Nemotron | 300 | 259 | 7.3% | 27 |
-| E6 | qwen3-8b | TerminalWorld | 200 | 181 | 13.3% | 9 |
-| E6 | nemotron-terminal-8b | Nemotron | 300 | 236 | 36.4% | 55 |
-| E6 | nemotron-terminal-8b | TerminalWorld | 200 | 156 | 24.4% | 34 |
-| E5 | qwen3-8b | TB2 | 267 | 187 | 2.1% (paper 2.5%) | 80 |
+| E4 (for P1) | deepseek-v3.2 | Nemotron (rest) | 224 | 207 | 35.7% | 17 (task-side errors) |
+| E6 | qwen3-8b | Nemotron | 300 | 274 | 6.9% | 26 |
+| E6 | qwen3-8b | TerminalWorld | 200 | 182 | 13.2% | 18 |
+| E6 | nemotron-terminal-8b | Nemotron | 300 | 279 | 34.1% | 21 |
+| E6 | nemotron-terminal-8b | TerminalWorld | 200 | 182 | 22.5% | 18 |
+| E5 | qwen3-8b | TB2 | 267 | 265 | 3.0% (paper 2.5%) | 2 |
 | E5 | nemotron-terminal-8b | TB2 | 267 | 266 | 9.8% (paper 13.0%) | 1 |
-| E5 | qwen3.5-9b | TB2 | 267 | 140 | 22.1% | 127 |
+| E5 | qwen3.5-9b | TB2 | 267 | 267 | 21.3% | 0 |
 
-Pass rates are over trials done so far, before any exclusion list; treat them as provisional until the
-reruns are in. "Left to rerun" leaves out tasks whose errors say the task itself is broken
-(`ImageBuildError`, `RewardFileNotFoundError`, `EnvironmentStartTimeoutError`): a rerun fails the same way.
+Pass rates are over all scored trials (first pass + `rerun2`), before `tasks/exclude_analysis.txt`.
+
+### Trials still missing
+
+- **TerminalWorld (both models):** four tasks are broken in our Modal setup.
+  `tw_304271` (invalid compose file: `network_mode` and `networks` together) and `tw_291556`
+  (no `tmux` in the image) are already in `tasks/exclude_analysis.txt`. **`tw_425218` (no `tmux`) and
+  `tw_24507` (agent setup times out after 360 s) are not yet listed there**; P3 owns that file.
+- **Nemotron set:** mostly `AgentTimeoutError` where the verifier then produced no reward, plus a few
+  `RewardFileNotFoundError`. These tasks timed out on every first-pass attempt too. The collector treats
+  them as missing, not as fails (`analysis/load_results.py`); the group should decide which to report.
+- Per-trial details: `results/*.errors.csv` (first pass) and `results/*.rerun2.errors.csv`.
+
+`AgentTimeoutError` itself is normal: each task's own time limit applies (Terminus-2 defaults, as in the
+public TB2 runs). Most timed-out trials are still verified and scored; in `rerun2`, 169 of 191 were.
 
 ### Result files (committed)
 
@@ -30,6 +43,7 @@ reruns are in. "Left to rerun" leaves out tasks whose errors say the task itself
 | `results/nemotron__deepseek-v3.2__full-1794896883.csv` (+ `.errors.csv`) | E4 DeepSeek-V3.2 on `tasks/e4_deepseek_nemotron_rest.txt`, for P1 |
 | `results/e6_qwen3-8b.csv`, `results/e6_nemotron-terminal-8b.csv` (+ `.errors.csv`) | E6, Nemotron + TerminalWorld |
 | `results/e5_tb2.csv` (+ `.errors.csv`) | E5, all three models on TB2 |
+| `results/e6_qwen3-8b.rerun2.csv`, `results/e6_nemotron-terminal-8b.rerun2.csv`, `results/e5_tb2.rerun2.csv` (+ `.errors.csv`) | `rerun2` gap trials; load after the first-pass CSVs |
 | `results/smoke_p2.csv` | E5/E6 smoke tests (1 task each) |
 
 Columns: `model, task_set, task_id, trial, pass, tokens_in, tokens_out, wall_time, cost`. Errors files list
@@ -42,7 +56,7 @@ trials with no reward and their exception type.
 - **Fireworks: about $93** (DeepSeek-V3.2 deployment, 87 min at about $64/h). Deployment deleted; nothing left running.
 - Babel GPUs (vLLM for the 8–9B models) are free.
 
-## What is left: 13 rerun jobs, 333 trials, about $62 Modal (round `rerun2`)
+## Round `rerun2` (done 2026-11-18): 13 jobs, 333 trials
 
 **All results are Modal-only.** A 2026-11-17 attempt (`rerun1`) ran the gaps on Sail, but Sail can't build
 non-Debian images (8 TerminalWorld tasks on CentOS/Rocky/Tarantool) or the TB2 `qemu-*` images, so providers
@@ -60,6 +74,8 @@ It counts only the Modal results CSVs, so it reruns exactly the 333 missing tria
 | E5 TB2 Qwen3.5-9B | `qwen3.5-9b` | 127 | ~$29 |
 
 Estimates: each run's mean trial time so far (9–28 min) × $0.72 per trial-hour (our Modal rate, builds included).
+
+`rerun2` ran on a teammate's Modal workspace (both phases), Slurm jobs 11195187–96 and 11197179–81.
 
 ## How to run a round
 
@@ -87,12 +103,17 @@ If Modal runs out mid-round, top up and run the same submit command again (jobs 
 Next round, if gaps remain: `uv run python scripts/make_rerun.py rerun3 --after rerun2`, then `ROUND=rerun3`.
 Never commit `jobs/` or `.env`; never submit a bundle someone else has claimed.
 
+**After any round, check for leftover sandboxes.** When a job is preempted and resumes, Harbor restarts the
+unfinished trials but never terminates their old sandboxes; they keep billing. `rerun2` left 64 of them
+(terminated 2026-11-18). `modal container list` does not show sandboxes. Check the `__harbor__` app instead:
+`MODAL_PROFILE=<name> uv run modal app list --json` (its `tasks` must be 0 when nothing is running), or
+`modal.Sandbox.list(app_id=...)` in Python.
+
 ## For the analysis
 
 - Use only Modal results: the first-pass CSVs plus `*.rerun2.csv` (and later rounds), never `rerun1`.
 - List the rerun CSVs after the originals; `analysis/load_results.py` renumbers trials across files.
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
-- If Qwen3.5-9B is not rerun, it has 140 trials covering all 89 TB2 tasks unevenly; report it as partial.
 
 ## Known issues fixed on this branch
 
