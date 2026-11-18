@@ -66,3 +66,18 @@ fails, as in the public data). Wall time 1 h 24 min with 8 concurrent trials. To
   template did not show up as a measurable effect at this sample size.
 - Limits: 15 tasks and 3 trials cannot detect a difference smaller than about 10 points. A second
   model from the Feb 2026 public runs (identical prompt template) is still wanted; none is serverless.
+
+## Results, second model: gpt-oss-20b (run 2026-11-17)
+
+Same 15 tasks × 3 trials, same settings (temperature 0.7, `max_turns: 200`, Modal), model served with vLLM
+0.33.0 on one Babel L40S at 131,072 context (`configs/jobs/tb2__gpt-oss-20b__e2.yaml`). Public run:
+`openai/gpt-oss-20b@together_ai`, Terminus-2, 2025-11-01, 80 trials on these tasks.
+
+- 45 of 45 trials finished, 0 exceptions, 0 passed. Public: 1 of 80 passed (prove-plus-comm, 1 of 5).
+- Per-task mean pass rate: ours 0.0%, public 1.3%, difference -1.3 points, bootstrap 95% CI over tasks
+  [-4.0, 0.0] (5,000 resamples, seed 0).
+- Trial length agrees: median wall time 1.8 min (public 1.7 min), median output tokens 4,534 (public 3,673).
+- Reading: consistent with the public run, but weak evidence. The 15 tasks were picked for gpt-oss-120b,
+  and gpt-oss-20b is at the floor on them, so this check could only catch a setup that makes the model
+  much better, not one that makes it worse. The matching trial lengths are the stronger sign that the
+  agent loop behaves the same.

@@ -1,0 +1,20 @@
+job_name: nemotron__qwen3.5-9b__smoke-sail
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 2
+environment:
+  type: sail
+agents:
+- name: terminus-2
+  model_name: openai/Qwen/Qwen3.5-9B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8005/v1
+    model_info:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+datasets:
+- path: data/tasks/nemotron
+  task_names:
+  - easy__data_querying_task_3238
