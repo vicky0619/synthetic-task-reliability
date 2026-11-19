@@ -1,0 +1,7 @@
+# TerminalWorld tasks that need features the Modal sandbox blocks (docs/e7-sanity.md section 4b).
+# Kept in the analysis; A7 can test removing them. Format: <task_set>/<task_id>  # evidence
+terminalworld/tw_661946  # confirmed: k3s needs /dev/kmsg, sysctl not permitted
+terminalworld/tw_223822  # confirmed: Splunk filesystem unusable, mount not permitted
+terminalworld/tw_586787  # likely: bridge runc0 does not survive
+terminalworld/tw_650591  # likely: bridge runc0 does not survive
+terminalworld/tw_105786  # likely: Docker port mapping (-p) unsupported
