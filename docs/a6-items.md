@@ -76,8 +76,18 @@ scores the same on them. For A7 the informative test is the 40 `disc` entries.
   Nemotron set. Dropping it is a possible robustness check.
 - Missing trials (no reward, for example agent timeouts with no verifier result) are left out, not
   counted as fails (`analysis/load_results.py`).
-- Figures are not made yet: the project has no plotting library. Per-task values are in
-  `results/a6_items.csv` for the poster.
+
+## Figures
+
+All figures use the `common` models and the first trial per task (`analysis/a6_plots.py`; matplotlib
+is not a project dependency, so it runs with `uv run --with matplotlib`).
+
+| File | Shows |
+| --- | --- |
+| `figures/a6_summary.png` | Mean pass rate, all-fail share and mean discrimination per set, with 95% CIs |
+| `figures/a6_discrimination.png` | Discrimination distribution per set, with the number of tasks where it is undefined |
+| `figures/a6_difficulty_vs_discrimination.png` | Pass rate against discrimination, one panel per set |
+| `figures/a6_nemotron_categories.png` | Nemotron all-fail share by difficulty and category |
 
 ## Outputs
 
@@ -100,6 +110,7 @@ uv run python analysis/a6_items.py $FILES $EXCL --out results/a6_items.csv \
     --summary results/a6_summary.csv --low results/a6_low_disc.txt
 uv run python analysis/a6_items.py $FILES $EXCL --max-trials 1 --out results/a6_items.trial1.csv \
     --summary results/a6_summary.trial1.csv
+uv run --with matplotlib python analysis/a6_plots.py --out figures
 ```
 
 Do not pass the per-run `*__deepseek-v3.2__full-*.csv` files: `results/e4_deepseek-v3.2.csv`
