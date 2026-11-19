@@ -110,3 +110,12 @@ def test_task_id_falls_back_to_task_name_without_a_task_path(tmp_path):
     d = job(tmp_path)
     write_trial(d, "t1__a", task="cancel-async-tasks", reward=0)
     assert collect_job(d)[0][0]["task_id"] == "cancel-async-tasks"
+
+
+def test_job_environment_reads_the_saved_provider(tmp_path):
+    from collect_results import job_environment
+    d = tmp_path / "tb2__m__full"
+    d.mkdir()
+    assert job_environment(d) is None
+    (d / "config.json").write_text(json.dumps({"environment": {"type": "sail"}}))
+    assert job_environment(d) == "sail"

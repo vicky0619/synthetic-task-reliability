@@ -1,0 +1,4 @@
+model,task_set,task_id,exception_type
+nemotron-terminal-8b,tb2,query-optimize,AgentTimeoutError
+qwen3-8b,tb2,winning-avg-corewars,AgentTimeoutError
+qwen3-8b,tb2,query-optimize,VerifierTimeoutError

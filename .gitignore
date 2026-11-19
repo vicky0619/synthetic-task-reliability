@@ -1,7 +1,9 @@
 .env
 .venv/
 data/
+/data
 /jobs/
+/jobs
 __pycache__/
 .pytest_cache/
 CLAUDE.md
@@ -10,3 +12,4 @@ docs/superpowers/
 
 # Personal notes (not shared)
 .private/
+/logs/

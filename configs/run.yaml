@@ -10,4 +10,4 @@ agent:
 trials: {tb2: 3, terminalworld: 2, nemotron: 1}
 planned_tasks: {tb2: 89, terminalworld: 100, nemotron: 300}
 credit_usd: {inference: 0, sandbox: 0}   # set before the pilot
-sandbox_usd_per_hour: 0.0   # set before the pilot
+sandbox_usd_per_hour: 0.13   # Modal, measured in E7 ($3.54 / 27.6 sandbox-hours)

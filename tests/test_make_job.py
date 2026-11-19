@@ -111,3 +111,8 @@ def test_task_sets_rejects_unknown_set():
 def test_unknown_tier_is_rejected():
     with pytest.raises(ValueError):
         build_job("nop", "tb2", "smoke", RUN, MODELS, ["t"])
+
+
+def test_attempts_overrides_the_tier_trial_count():
+    assert build_job("m1", "tb2", "full", RUN, MODELS, ["t"], attempts=1)["n_attempts"] == 1
+    assert build_job("m1", "tb2", "full", RUN, MODELS, ["t"], "-rerun1", 2)["n_attempts"] == 2

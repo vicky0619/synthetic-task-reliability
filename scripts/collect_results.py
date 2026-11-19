@@ -31,6 +31,12 @@ def _task_id(d):
     return Path(path).name if path else d.get("task_name")
 
 
+def job_environment(job_dir: Path):
+    """Sandbox provider a job ran on (environment.type in its saved config.json), or None."""
+    cfg = _load(job_dir / "config.json") or {}
+    return (cfg.get("environment") or {}).get("type")
+
+
 def collect_job(job_dir: Path):
     task_set, model, _tier = job_dir.name.split("__")
     results, unfinished = [], 0
@@ -78,9 +84,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("job_dirs", nargs="+", type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--environment", help="only jobs that ran on this sandbox provider (e.g. modal)")
     args = ap.parse_args()
     all_rows, all_errors = [], []
     for job_dir in args.job_dirs:
+        env = job_environment(job_dir)
+        if args.environment and env != args.environment:
+            print(f"{job_dir.name}: skipped, ran on {env}, not {args.environment}")
+            continue
         rows, errors, unfinished = collect_job(job_dir)
         all_rows += rows
         all_errors += errors
