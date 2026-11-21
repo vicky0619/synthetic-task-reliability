@@ -1,7 +1,7 @@
 # A6: task difficulty, all-pass / all-fail shares and discrimination
 
 Script: `analysis/a6_items.py` (method in its docstring; tests in `tests/test_a6_items.py`).
-Data as of 2026-11-19: E4 and E6 on the synthetic sets, P4's cleaned public TB2 runs and E5 on TB2.
+Data as of 2026-11-20: E4 and E6 on the synthetic sets, P4's cleaned public TB2 runs and E5 on TB2.
 
 ## Setup
 
@@ -58,20 +58,21 @@ With all 9 models on TB2, the all-fail share drops to 0.36 (1 trial) and mean di
 
 ## Low-discrimination list for A7
 
-`results/a6_low_disc.txt` (format of `tasks/exclude_analysis.txt`) lists 226 tasks (152 Nemotron, 43
+`results/a6_low_disc.txt` (format of `tasks/exclude_analysis.txt`) lists 223 tasks (152 Nemotron, 40
 TerminalWorld, 31 TB2). Each has the reason:
 - 181 `all models fail`
 - 5 `all models pass`
-- 40 with discrimination below 0.2 (`disc <value>`)
+- 37 with discrimination below 0.2 (`disc <value>`)
 
 Removing all-fail or all-pass tasks cannot change a ranking of these 6 models, because every model
-scores the same on them. For A7 the informative test is the 40 `disc` entries.
+scores the same on them. For A7 the informative test is the 37 `disc` entries.
 
 ## Caveats
 
-- Qwen3.5-9B ran its E4 tasks on Sail sandboxes, all other models on Modal. It has no reward on 6 of
-  the 91 TerminalWorld tasks. P2 found that Sail cannot build non-Debian images, which may be the
-  cause; this was not checked task by task.
+- Qwen3.5-9B ran its E4 tasks on Sail sandboxes, all other models on Modal. Five TerminalWorld tasks
+  that errored on Sail were rerun on Modal (`terminalworld__qwen3.5-9b__full-rerun-modal`). It still
+  has no reward on 1 of the 91 TerminalWorld tasks: `tw_661946` (`docker compose up failed` on Sail,
+  both trials; every other model scores 0 on it).
 - Nemotron-Terminal-8B was trained on Nemotron-style data (A4), so it is not a neutral model on the
   Nemotron set. Dropping it is a possible robustness check.
 - Missing trials (no reward, for example agent timeouts with no verifier result) are left out, not
