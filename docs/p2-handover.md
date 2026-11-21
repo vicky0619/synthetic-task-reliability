@@ -131,6 +131,50 @@ unfinished trials but never terminates their old sandboxes; they keep billing. `
 - Pass `--max-trials 3` when public TB2 (5 trials per task) is compared with our runs (3).
 - A4/A5 commands: `docs/e5-e6-runs.md`, Step 5.
 
+## Trajectories for A8/A9 (for P3)
+
+Uploaded 2026-11-21 to P3's Drive folder `traj_upload`: 21 archives, one per Harbor job, 0.18 GB in total.
+They cover only the runs behind the committed results (Modal). Left out on purpose: `*-rerun1-*` (Sail, unused),
+`*pilot-smoke*` / `*smoke*` and `sail-oracle-check-*` (setup checks).
+
+**Name format:** `<task_set>__<model>__<round>.tgz`. It unpacks to `<job>/`, the same name without `.tgz`.
+
+- `full`: the first pass (2026-11-17).
+- `full-rerun2-n<N>`: round `rerun2` (2026-11-18), the gap trials only. `N` is the number of trials per task
+  in that job, because `scripts/make_rerun.py` groups the gap tasks by how many trials each one still needed.
+  The task lists are `tasks/rerun2/<set>__<model>.need<N>.txt`.
+- A task can show up in both `full` and a `rerun2` job. Together they hold all its trials; the results CSVs
+  load the original first, then the rerun.
+
+| Archive (`.tgz`) | Exp | Model | Task set | Results CSV |
+| --- | --- | --- | --- | --- |
+| `nemotron__deepseek-v3.2__full-1794896883` | E4 (for P1) | deepseek-v3.2 | Nemotron (224 of the rest, `tasks/e4_deepseek_nemotron_rest.txt`) | `results/nemotron__deepseek-v3.2__full-1794896883.csv`, merged into `results/e4_deepseek-v3.2.csv` |
+| `nemotron__qwen3-8b__full` | E6 | qwen3-8b | Nemotron | `results/e6_qwen3-8b.csv` |
+| `nemotron__qwen3-8b__full-rerun2-n1` | E6 | qwen3-8b | Nemotron | `results/e6_qwen3-8b.rerun2.csv` |
+| `terminalworld__qwen3-8b__full` | E6 | qwen3-8b | TerminalWorld | `results/e6_qwen3-8b.csv` |
+| `terminalworld__qwen3-8b__full-rerun2-n1`, `-n2` | E6 | qwen3-8b | TerminalWorld | `results/e6_qwen3-8b.rerun2.csv` |
+| `nemotron__nemotron-terminal-8b__full` | E6 | nemotron-terminal-8b | Nemotron | `results/e6_nemotron-terminal-8b.csv` |
+| `nemotron__nemotron-terminal-8b__full-rerun2-n1` | E6 | nemotron-terminal-8b | Nemotron | `results/e6_nemotron-terminal-8b.rerun2.csv` |
+| `terminalworld__nemotron-terminal-8b__full` | E6 | nemotron-terminal-8b | TerminalWorld | `results/e6_nemotron-terminal-8b.csv` |
+| `terminalworld__nemotron-terminal-8b__full-rerun2-n1`, `-n2` | E6 | nemotron-terminal-8b | TerminalWorld | `results/e6_nemotron-terminal-8b.rerun2.csv` |
+| `tb2__qwen3-8b__full` | E5 | qwen3-8b | TB2 | `results/e5_tb2.csv` |
+| `tb2__qwen3-8b__full-rerun2-n1`, `-n2`, `-n3` | E5 | qwen3-8b | TB2 | `results/e5_tb2.rerun2.csv` |
+| `tb2__nemotron-terminal-8b__full` | E5 | nemotron-terminal-8b | TB2 | `results/e5_tb2.csv` |
+| `tb2__nemotron-terminal-8b__full-rerun2-n1` | E5 | nemotron-terminal-8b | TB2 | `results/e5_tb2.rerun2.csv` |
+| `tb2__qwen3.5-9b__full` | E5 | qwen3.5-9b | TB2 | `results/e5_tb2.csv` |
+| `tb2__qwen3.5-9b__full-rerun2-n1`, `-n2`, `-n3` | E5 | qwen3.5-9b | TB2 | `results/e5_tb2.rerun2.csv` |
+
+**Inside a job:** `job.log` and `config.json`, plus one folder per trial named `<task_id>__<random suffix>`
+(for example `tw_24507__T9Wr5Z3`), containing:
+- `agent/trajectory.json`: the Terminus-2 steps (the one to parse for A9).
+- `agent/terminus_2.pane`, `agent/recording.cast`: the terminal screen and the asciinema recording.
+- `verifier/reward.txt`, `verifier/test-stdout.txt`, `verifier/ctrf.json`: the score and the test output.
+- `result.json`, `trial.log`, `exception.txt`: `exception.txt` exists only when the trial raised an error,
+  such as `AgentTimeoutError`. Trials with no reward are listed in `results/*.errors.csv`.
+
+The key scan from P3's instructions matched only the fake key that ships with TB2 `sanitize-git-repo`. It shows
+up in that task's own files and, through the agent's commands, in 4 TB2 `job.log` files.
+
 ## Known issues fixed on this branch
 
 - Resume after preemption failed with "already has a lock.json that does not match": vLLM comes back on a
