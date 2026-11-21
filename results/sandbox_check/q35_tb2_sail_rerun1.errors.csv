@@ -1,0 +1,4 @@
+model,task_set,task_id,exception_type
+qwen3.5-9b,tb2,qemu-startup,ImageBuildError
+qwen3.5-9b,tb2,qemu-alpine-ssh,ImageBuildError
+qwen3.5-9b,tb2,qemu-alpine-ssh,ImageBuildError

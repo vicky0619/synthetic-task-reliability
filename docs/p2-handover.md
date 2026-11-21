@@ -130,6 +130,9 @@ unfinished trials but never terminates their old sandboxes; they keep billing. `
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
 - Pass `--max-trials 3` when public TB2 (5 trials per task) is compared with our runs (3).
 - A4/A5 commands: `docs/e5-e6-runs.md`, Step 5.
+- **Sandbox check:** Qwen3.5-9B's synthetic sets ran on Sail (E4) and its TB2 on Modal (E5). A paired
+  Sail vs Modal comparison on the same 87 TB2 tasks is in `results/sandbox_check/` (Sail about 4 pp lower,
+  CI includes zero). It's kept out of the main results; check A1/A3 with and without Qwen3.5-9B.
 
 ## Trajectories for A8/A9 (for P3)
 

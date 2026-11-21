@@ -104,8 +104,9 @@ Pass rate % (rank) on the tasks that every model has results for:
   0.48 vs 0.50 with matched trials (A6), so the extra passes land on a subset of tasks.
 - DeepSeek (orange) stays nearly flat. Its lead over the 2nd-place model is 16 pp on TB2 but only 5 pp
   on Nemotron.
-- gpt-oss-120b and Qwen3.5-9B swap places on Nemotron. This is the kind of ranking distortion A1 and A3
-  measure.
+- gpt-oss-120b and Qwen3.5-9B swap places on Nemotron. That's the kind of ranking distortion A1 and A3
+  measure, but the gap is only about 2 pp. Qwen3.5-9B's synthetic runs used Sail, which scored it about 4 pp
+  lower on TB2 (see Caveats), so this swap may come partly from the sandbox.
 
 ![A5 shift vs TB2](../figures/a5_shift_vs_tb2.png)
 
@@ -131,6 +132,10 @@ how their difficulty is spread, not through generator bias.
 - **One trial per Nemotron task** in E4 and E6, so per-task pass rates there are noisier than on TB2.
 - **A6 overlap.** P3's A6 "common" set (6 models with all three task sets) includes Nemotron-Terminal-8B, which A4 shows is inflated on
   Nemotron. That raises Nemotron's mean pass rate in A6; A6 without it is a useful check.
+- **Qwen3.5-9B's sandbox differs between sets.** Its Nemotron and TerminalWorld runs used Sail and its TB2
+  runs used Modal. On the same 87 TB2 tasks, Sail scored it about 4 pp lower (CI includes zero;
+  `results/sandbox_check/`). Without Qwen3.5-9B, A5 is unchanged: DeepSeek-V3.2's Nemotron shift is −0.87
+  [−1.45, −0.47]. Its ~2 pp swap with gpt-oss-120b on Nemotron may come partly from the sandbox.
 - **Only 5 models in A5.** The null is the other 4 models, so the evidence is directional, not conclusive.
 - **A4 uses one model pair**, with 8B models and a 40K context. The size of the inflation may differ for
   larger students.
