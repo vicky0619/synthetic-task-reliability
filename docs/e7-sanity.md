@@ -72,32 +72,45 @@ on Modal, which runs amd64.
 `tw_347571`, `tw_354080`, `tw_435744`, `tw_474864`, `tw_513637`, `tw_569867`, `tw_570064`, `tw_582345`,
 `tw_586787`, `tw_650591`, `tw_661946`, `tw_709166`, `tw_717308`, `tw_7829`, `tw_99185`.
 
-From the oracle logs and failing tests, three groups:
+**An oracle failure here does not mean the task is unsolvable.** A first reading of the oracle logs put 15
+of these tasks down to Modal sandbox limits. The E4 runs (2026-11-15/16) showed that was mostly wrong:
+DeepSeek-V3.2 passed 10 of the 23 and gpt-oss-120b passed 4. Each task was then checked against the oracle
+log, the failing tests and the trajectory of a passing agent. The TerminalWorld reference solutions are often
+wrong, so they are not a reliable signal on their own.
 
-**a. The solution needs something the Modal sandbox does not allow (15 tasks).** Modal sandboxes run under a
-restricted runtime with no privileged kernel features. These tasks are about exactly such features:
+**a. The reference solution is wrong or fragile; agents pass (10 tasks).**
 
-| Task | What the oracle could not do |
+| Task | Why the oracle failed | How an agent passed (DeepSeek / gpt-oss passes out of 2) |
+| --- | --- | --- |
+| `tw_312373` | uses `firewall-cmd`, which needs a running daemon, so the rich rule never reaches the config | wrote the rules with `firewall-offline-cmd` (1 / 0) |
+| `tw_313581` | starts `firewalld` with `systemctl`; there is no systemd | started `dbus-daemon` and `firewalld` by hand (1 / 0) |
+| `tw_274399` | `git submodule add` fails on hard links | set `GIT_CLONE_HARDLINKS=false` (1 / 0) |
+| `tw_318029` | runs a Windows tool under `wine` | built `fastcoll` from source (1 / 0) |
+| `tw_435744` | publishes the registry with `-p 5000:5000`, which does not work in the sandbox | ran the registry so that `localhost:5000` was reachable (2 / 2) |
+| `tw_582345` | bug: an empty variable produces the tag `localhost:/bbrc` | ran the registry with `--network host` (2 / 2) |
+| `tw_709166` | calls `dockdiver` with the wrong arguments | (1 / 1) |
+| `tw_354080` | the script lacks the literal filter string the test looks for | (1 / 2) |
+| `tw_569867` | writes 2 of the 5 required keys | (1 / 0) |
+| `tw_99185` | `bosh create release` does not produce a dev release | added `--force --name cf` (1 / 0) |
+
+Docker and `firewalld` do run inside the Modal sandbox; publishing container ports with `-p` does not.
+
+**b. Sandbox limits confirmed or likely (5 tasks).** No agent has passed these yet.
+
+| Task | Evidence |
 | --- | --- |
-| `tw_291556` | set up a loop device (`losetup: failed to set up loop device`) |
-| `tw_312373`, `tw_313581` | run `firewalld` / `ip6tables-restore` |
-| `tw_586787`, `tw_650591` | create the bridge interface `runc0` |
-| `tw_105786`, `tw_435744`, `tw_582345`, `tw_709166` | run Docker containers or a local registry inside the sandbox |
-| `tw_513637`, `tw_661946` | reach a Kubernetes API server |
-| `tw_223822` | Splunk refuses the filesystem (`index=_audit on unusable filesystem`) |
-| `tw_274399` | `git clone` of a submodule fails on hard links (`hardlink different from source`) |
-| `tw_318029` | run `wine` (`Exec format error`) |
-| `tw_7829` | `gdb` cannot disable address-space randomization, so its output differs |
+| `tw_661946` | confirmed: k3s needs `/dev/kmsg`, and `sysctl` writes return `operation not permitted` |
+| `tw_223822` | confirmed: Splunk calls the filesystem unusable, and `mount` returns `Operation not permitted` |
+| `tw_586787`, `tw_650591` | likely: the test checks for the bridge `runc0`, which does not survive in the sandbox |
+| `tw_105786` | likely: the test checks a Docker port mapping (`-p`), which the sandbox does not support |
 
-These tasks may well work on a local Docker host, but every agent run in E4 uses the same Modal setup, so no
-model can pass them there either.
-
-**b. Dependency drift (1 task).** `tw_15324`: `setuptools>=69` cannot be installed for the image's old Python.
-
-**c. Solution and tests disagree, or cause unclear (7 tasks).** `tw_474864` (the test expects the name `ken`,
-the solution prints `alpha`), `tw_569867` (the test expects keys the solution's output does not have),
-`tw_354080` (the test checks the script text for a specific filter string), `tw_570064`, `tw_717308`,
-`tw_347571`, `tw_99185`. These are candidates for A8.
+**c. Not resolved (8 tasks).** No agent has passed these yet.
+- `tw_513637` (only the ClusterRoleBinding test fails) and `tw_7829` (the agent compiled without `-g`): the
+  oracle hit sandbox errors, but the agent failures are not clearly caused by the sandbox.
+- `tw_15324`: dependency drift (`setuptools>=69` cannot be installed for the image's old Python).
+- `tw_474864` (the test expects the name `ken`, the solution prints `alpha`), `tw_570064`, `tw_717308`,
+  `tw_347571`. These are candidates for A8.
+- `tw_291556`: see section 6.
 
 ### 5. TB2: 11 tasks whose reference solution no longer passes
 
@@ -133,16 +146,29 @@ but the packages they download at build and test time are not. Two causes:
 Agents can sometimes work around this: in E2 (2026-11-14) gpt-oss-120b still passed `build-pmars` 2 of 3 and
 `rstan-to-pystan` 1 of 3 times.
 
+### 6. TerminalWorld: 3 tasks where Terminus-2 cannot start (found in E4)
+
+These pass the `nop` and `oracle` checks but give no reward to any Terminus-2 run, in both trials of
+DeepSeek-V3.2 and of gpt-oss-120b:
+
+| Task | Error |
+| --- | --- |
+| `tw_291556`, `tw_425218` | `RuntimeError: Failed to start tmux session. Error: bash: tmux: command not found` |
+| `tw_24507` | `AgentSetupTimeoutError`: agent setup timed out after 360 s |
+
+The non-LLM agents do not use tmux, so E7 could not catch these.
+
 ## Recommendations
 
-1. **Drop from every analysis (no agent can pass in our setup, or a pass means nothing):** the 6 `build_fail`
-   and the 15 sandbox-limited TerminalWorld tasks (section 4a), the `noop_pass` Nemotron task, and the 34
-   `dependency_management` Nemotron tasks (their reward depends on whether `pip` is left installed). This
-   leaves 79 TerminalWorld and 265 Nemotron tasks. Dropping at analysis time means E4 does not need to be
-   rerun; the alternative is to remove them from `tasks/*.txt` before E4 starts and decide whether to draw
-   replacements.
-2. **Keep the 8 other TerminalWorld `oracle_fail` tasks (sections 4b and 4c), but flag them.** A7 can test
-   whether removing them changes ranking agreement, and A8 inspects them.
+1. **Drop from every analysis (no reward in our setup, or a pass means nothing):** the 6 TerminalWorld
+   `build_fail` tasks and the 3 where Terminus-2 cannot start (section 6), the `noop_pass` Nemotron task,
+   and the 34 `dependency_management` Nemotron tasks (their reward depends on whether `pip` is left
+   installed). This leaves 91 TerminalWorld and 265 Nemotron tasks. Drop them at analysis time, so E4 does
+   not need to be rerun.
+2. **Keep the other 22 TerminalWorld `oracle_fail` tasks (sections 4a to 4c).** Do not drop a task only
+   because its oracle fails: agents pass 10 of them. Flag the 5 sandbox-limited tasks (section 4b); A7 can
+   test whether removing them changes ranking agreement, and A8 inspects the unresolved ones (section 4c).
+   Limitations should say that the TerminalWorld reference solutions are unreliable.
 3. **TB2 drift affects E5.** Our new TB2 runs (Qwen3-8B, Nemotron-Terminal-8B, Qwen3.5-9B) face these 11 tasks
    in their 2026-11 state, while the public models faced them in a working state. Comparing those models with
    the public ones on all 89 tasks biases against our models. Report TB2 results on the 78 stable tasks as well

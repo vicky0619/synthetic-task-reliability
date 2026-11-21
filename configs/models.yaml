@@ -42,6 +42,16 @@ qwen3.5-9b:
   model_info: {max_input_tokens: 131072, max_output_tokens: 32768}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+# E5 (TB2, P2) and E4 (synthetic sets, P1). Not in the public TB2 data. Thinking model with a hybrid
+# (Gated DeltaNet) attention stack, so long context is cheap: serve with MAX_MODEL_LEN=131072 to match the
+# 131K window of the other open models. Checkpoint is image-text-to-text; we send text only.
+# vLLM --reasoning-parser qwen3.
+qwen3.5-9b:
+  model_name: openai/Qwen/Qwen3.5-9B
+  api_base: http://localhost:8005/v1
+  model_info: {max_input_tokens: 131072, max_output_tokens: 32768}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
 # Chat completion only, NOT yet run through Terminus-2. vLLM --reasoning-parser openai_gptoss.
 # Full 131K context to match the public TB2 run (Together AI; LiteLLM lists 131072 in and out).
 # Serve with MAX_MODEL_LEN=131072 (see docs/babel.md).
@@ -51,6 +61,7 @@ gpt-oss-20b:
   model_info: {max_input_tokens: 131072, max_output_tokens: 131072}
   usd_per_mtok_in: 0
   usd_per_mtok_out: 0
+  public_sets: [tb2]
 # Chat completion only, NOT yet run through Terminus-2. No reasoning parser (non-thinking model).
 qwen3-coder-30b:
   model_name: openai/Qwen/Qwen3-Coder-30B-A3B-Instruct
