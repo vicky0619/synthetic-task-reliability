@@ -1,15 +1,17 @@
 # A4 and A5: findings (P2)
 
 Owner: P2. Status: done on branch `p2` (2026-11-21). Exact numbers for the report are in
-[`a4_a5_tables.md`](a4_a5_tables.md); raw outputs are [`a4_inflation.csv`](a4_inflation.csv) and
+[`a4_a5_tables.md`](a4_a5_tables.md); raw outputs are [`a4_inflation.csv`](a4_inflation.csv) (with the 78-task check in
+[`a4_inflation_tb2stable.csv`](a4_inflation_tb2stable.csv)) and
 [`a5_self_preference.csv`](a5_self_preference.csv).
 
 ## Takeaways
 
 1. **A4: fine-tuning on synthetic data inflates synthetic scores.** Nemotron-Terminal-8B, which is
-   Qwen3-8B fine-tuned on Nemotron data, gains **+27.3 pp on Nemotron tasks but only +7.7 pp on TB2**,
-   about 3.5 times as much. The gap (+19.6 pp, 95% CI [10.9, 27.5]) excludes zero. On TerminalWorld
-   the gain (+9.7 pp) is close to the TB2 gain.
+   Qwen3-8B fine-tuned on Nemotron data, gains **+27.3 pp on Nemotron tasks but only +6.7 pp on TB2**,
+   about 4 times as much. The gap (+20.5 pp, 95% CI [12.6, 28.1]) excludes zero, and it holds on the
+   78 stable TB2 tasks too (+19.6 pp [10.9, 27.5]). On TerminalWorld the gain (+9.7 pp) is close to
+   the TB2 gain.
 2. **A5: there's no generator self-preference.** DeepSeek-V3.2 generated the Nemotron tasks, yet its
    standing relative to the other models is *lower* on Nemotron than on TB2 (relative log-odds shift
    −0.78, CI [−1.31, −0.40]). Nemotron's easier tasks let weaker models catch up, which shrinks
@@ -22,7 +24,7 @@ Owner: P2. Status: done on branch `p2` (2026-11-21). Exact numbers for the repor
 | Setting | Value |
 |---|---|
 | Task sets | Nemotron (synthetic), TerminalWorld (verified), TB2 (human-written) |
-| Exclusions | `tasks/exclude_analysis.txt` (E7 flags, P3) and `tasks/tb2_unstable.txt` (11 TB2 tasks whose reference solution now fails) |
+| Exclusions | `tasks/exclude_analysis.txt` (E7 flags, P3) everywhere. `tasks/tb2_unstable.txt` (11 TB2 tasks whose reference solution now fails) is dropped in A5, which mixes public and our runs. In A4 it's only a check, because both models ran on our setup and face the same drift (`docs/p2-plan.md`, decision 7). |
 | Trials | Capped at 3 per task (`--max-trials 3`). Public TB2 has 5 and our runs have 3. Nemotron E4/E6 runs have 1 and TerminalWorld has 2. |
 | Pass rate | Task-mean: each task's mean over its trials, then the mean over tasks |
 | CIs | 95% bootstrap over tasks (A4: 10,000 replicates, paired; A5: 5,000) |
@@ -37,14 +39,15 @@ between them isolates the effect of the synthetic training.
 | Task set | Tasks | Qwen3-8B | Nemotron-Terminal-8B | Gain [95% CI] | Only tuned / only base pass | McNemar p |
 |---|---:|---:|---:|---|---:|---:|
 | Nemotron | 264 | 7.2 | 34.5 | **+27.3** [21.6, 33.0] | 75 / 3 | <0.001 |
-| TerminalWorld | 77 | 14.3 | 24.0 | +9.7 [1.9, 18.2] | 9 / 2 | 0.065 |
-| TB2 | 78 | 3.0 | 10.7 | +7.7 [2.1, 14.1] | 6 / 1 | 0.125 |
+| TerminalWorld | 77 | 14.3 | 24.0 | +9.7 [1.9, 17.5] | 9 / 2 | 0.065 |
+| TB2 (all 89) | 89 | 3.0 | 9.7 | +6.7 [1.9, 12.0] | 6 / 1 | 0.125 |
+| TB2 (78 stable, check) | 78 | 3.0 | 10.7 | +7.7 [2.1, 14.1] | 6 / 1 | 0.125 |
 
-| Difference in gains | pp [95% CI] |
-|---|---|
-| Nemotron − TB2 | **+19.6** [10.9, 27.5] |
-| Nemotron − TerminalWorld | **+17.5** [7.4, 27.3] |
-| TerminalWorld − TB2 | +2.1 [−8.1, 12.2] |
+| Difference in gains | Main: TB2 all 89, pp [95% CI] | Check: TB2 78 stable |
+|---|---|---|
+| Nemotron − TB2 | **+20.5** [12.6, 28.1] | +19.6 [10.9, 27.5] |
+| Nemotron − TerminalWorld | **+17.5** [7.6, 27.4] | +17.5 [7.4, 27.3] |
+| TerminalWorld − TB2 | +3.0 [−6.7, 12.4] | +2.1 [−8.1, 12.2] |
 
 ![A4 gain by task set](../figures/a4_gain_by_set.png)
 
@@ -66,7 +69,7 @@ line and band are the TB2 gain and its CI, and the dashed line is the TerminalWo
 - The gain is concentrated on **easy** tasks (+40 pp, versus +15 pp on medium). This is consistent with
   the training teaching the generator's task template rather than general terminal skill.
 
-**Conclusion.** Training on a generator's tasks makes a model look about 3.5 times better on those tasks
+**Conclusion.** Training on a generator's tasks makes a model look about 4 times better on those tasks
 than its real-world (TB2) improvement justifies. Nemotron scores overstate what synthetic training buys.
 
 ## A5: generator self-preference
@@ -130,8 +133,11 @@ From `analysis/`:
 
 ```bash
 R=../results; X="--exclude ../tasks/exclude_analysis.txt --exclude ../tasks/tb2_unstable.txt"
+EX="--exclude ../tasks/exclude_analysis.txt"
 python3 a4_inflation.py $R/e5_tb2.csv $R/e5_tb2.rerun2.csv $R/e6_*.csv \
-    --out $R/a4_inflation.csv $X --max-trials 3 --by-stratum
+    --out $R/a4_inflation.csv $EX --max-trials 3 --by-stratum --label main          # main: all 89 TB2 tasks
+python3 a4_inflation.py $R/e5_tb2.csv $R/e5_tb2.rerun2.csv $R/e6_*.csv \
+    --out $R/a4_inflation_tb2stable.csv $X --max-trials 3 --label tb2_stable       # check: 78 stable
 python3 a5_self_preference.py $R/e4_*.csv $R/e5_tb2.csv $R/e5_tb2.rerun2.csv $R/e6_*.csv \
     $R/tb2_public.csv --out $R/a5_self_preference.csv $X --max-trials 3
 python3 a4_a5_plots.py   # figures/a4_*.png, figures/a5_*.png, results/a4_a5_tables.md

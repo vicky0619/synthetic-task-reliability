@@ -4,9 +4,9 @@ Reads the CSVs written by a4_inflation.py and a5_self_preference.py; writes PNGs
 report tables to results/a4_a5_tables.md.
 
 Reproduce everything (from analysis/):
-  R=../results; X="--exclude ../tasks/exclude_analysis.txt --exclude ../tasks/tb2_unstable.txt"
+  R=../results; EX="--exclude ../tasks/exclude_analysis.txt"; X="$EX --exclude ../tasks/tb2_unstable.txt"
   python3 a4_inflation.py $R/e5_tb2.csv $R/e5_tb2.rerun2.csv $R/e6_*.csv \
-      --out $R/a4_inflation.csv $X --max-trials 3 --by-stratum
+      --out $R/a4_inflation.csv $EX --max-trials 3 --by-stratum --label main   # A4 main: all 89 TB2 tasks
   python3 a5_self_preference.py $R/e4_*.csv $R/e5_tb2.csv $R/e5_tb2.rerun2.csv $R/e6_*.csv \
       $R/tb2_public.csv --out $R/a5_self_preference.csv $X --max-trials 3
   python3 a4_a5_plots.py

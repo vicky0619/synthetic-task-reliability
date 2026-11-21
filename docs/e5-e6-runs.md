@@ -195,18 +195,23 @@ Analysis convention (P3's E7 recommendations): always drop `tasks/exclude_analys
 
 ```bash
 EX="--exclude tasks/exclude_analysis.txt"
+P2="results/e5_tb2.csv results/e5_tb2.rerun2.csv results/e6_*.csv"   # originals first, then reruns
 # A4: main (all 89 TB2 tasks) and the 78-stable-task check
-uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv $EX --by-stratum --label main \
+uv run python analysis/a4_inflation.py $P2 $EX --max-trials 3 --by-stratum --label main \
   --out results/a4_inflation.csv
-uv run python analysis/a4_inflation.py results/e5_tb2.csv results/e6_*.csv $EX --exclude tasks/tb2_unstable.txt \
+uv run python analysis/a4_inflation.py $P2 $EX --exclude tasks/tb2_unstable.txt --max-trials 3 \
   --label tb2_stable --out results/a4_inflation_tb2stable.csv
-# A5: needs DeepSeek-V3.2 on Nemotron and TW, plus >= 2 more models on all three sets
-uv run python analysis/a5_self_preference.py results/e4_*.csv results/nemotron__deepseek-v3.2__*.csv \
-  results/e5_tb2.csv results/e6_*.csv results/tb2_public.csv $EX --exclude tasks/tb2_unstable.txt \
-  --out results/a5_self_preference.csv
+# A5: e4_*.csv already holds every E4 model (DeepSeek's Nemotron runs are merged into e4_deepseek-v3.2.csv;
+# do not also pass nemotron__deepseek-v3.2__*.csv, or its trials count twice)
+uv run python analysis/a5_self_preference.py results/e4_*.csv $P2 results/tb2_public.csv \
+  $EX --exclude tasks/tb2_unstable.txt --max-trials 3 --out results/a5_self_preference.csv
+# Figures (figures/a4_*.png, figures/a5_*.png) and report tables (results/a4_a5_tables.md)
+uv run python analysis/a4_a5_plots.py
 # Data-section tables
 uv run python analysis/data_stats.py > docs/data_tables.md
 ```
+`--max-trials 3` puts public TB2 (5 trials per task) on the same budget as our runs. Results and how to read
+them: `results/a4_a5_findings.md`.
 List every result file once. Pilot and smoke CSVs would count as extra trials.
 
 ## Cancel or clean up

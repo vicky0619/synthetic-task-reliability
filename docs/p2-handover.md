@@ -1,6 +1,15 @@
-# P2 handover: E4 (DeepSeek), E5, E6 status and how to help finish
+# P2 handover: E4 (DeepSeek), E5, E6, A4 and A5 status
 
-Status as of 2026-11-18. Owner: P2. Branch: `p2`.
+Status as of 2026-11-21. Owner: P2. Branch: `p2`.
+
+**A4 and A5 are done (2026-11-21).** Read `results/a4_a5_findings.md` for takeaways, figures and caveats.
+
+- **A4:** fine-tuning on Nemotron data inflates the Nemotron gain to +27.3 pp, against +6.7 pp on TB2.
+  The difference is +20.5 pp, 95% CI [12.6, 28.1].
+- **A5:** no generator self-preference. DeepSeek-V3.2's relative standing *drops* on Nemotron versus TB2
+  (log-odds shift −0.78, CI [−1.31, −0.40]).
+
+`origin/week1-pilot` is merged into `p2`, so `results/e4_*.csv` holds every E4 model.
 
 ## Where things stand
 
@@ -45,6 +54,11 @@ public TB2 runs). Most timed-out trials are still verified and scored; in `rerun
 | `results/e5_tb2.csv` (+ `.errors.csv`) | E5, all three models on TB2 |
 | `results/e6_qwen3-8b.rerun2.csv`, `results/e6_nemotron-terminal-8b.rerun2.csv`, `results/e5_tb2.rerun2.csv` (+ `.errors.csv`) | `rerun2` gap trials; load after the first-pass CSVs |
 | `results/smoke_p2.csv` | E5/E6 smoke tests (1 task each) |
+| `results/e4_*.csv` (from `week1-pilot`) | E4 for every model. `e4_deepseek-v3.2.csv` already includes the `nemotron__deepseek-v3.2__*` runs; don't load both |
+| `results/a4_inflation.csv`, `results/a4_inflation_tb2stable.csv` | A4 main (all 89 TB2 tasks, with by-stratum rows) and the 78-stable-task check |
+| `results/a5_self_preference.csv` | A5 per model and set: pass rate, rank, z, relative log-odds, shift vs TB2 |
+| `results/a4_a5_tables.md`, `results/a4_a5_findings.md` | Report tables, and the write-up for the team |
+| `figures/a4_gain_by_set.png`, `figures/a4_nemotron_strata.png`, `figures/a5_pass_rate_by_set.png`, `figures/a5_shift_vs_tb2.png` | A4/A5 figures (`analysis/a4_a5_plots.py`) |
 
 Columns: `model, task_set, task_id, trial, pass, tokens_in, tokens_out, wall_time, cost`. Errors files list
 trials with no reward and their exception type.
@@ -114,6 +128,8 @@ unfinished trials but never terminates their old sandboxes; they keep billing. `
 - Use only Modal results: the first-pass CSVs plus `*.rerun2.csv` (and later rounds), never `rerun1`.
 - List the rerun CSVs after the originals; `analysis/load_results.py` renumbers trials across files.
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
+- Pass `--max-trials 3` when public TB2 (5 trials per task) is compared with our runs (3).
+- A4/A5 commands: `docs/e5-e6-runs.md`, Step 5.
 
 ## Known issues fixed on this branch
 
