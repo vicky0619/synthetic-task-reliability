@@ -14,10 +14,12 @@ Owner: P2. Status: done on branch `p2` (2026-11-21). Exact numbers for the repor
    the TB2 gain.
 2. **A5: there's no generator self-preference.** DeepSeek-V3.2 generated the Nemotron tasks, yet its
    standing relative to the other models is *lower* on Nemotron than on TB2 (relative log-odds shift
-   −0.78, CI [−1.31, −0.40]). Nemotron's easier tasks let weaker models catch up, which shrinks
-   DeepSeek's lead.
+   −0.78, CI [−1.31, −0.40]). Nemotron has a higher *average* pass rate than TB2, and most of that
+   extra goes to the mid-tier models, which shrinks DeepSeek's lead. Nemotron is not easy overall,
+   though: about half its tasks are failed by every model, as on TB2 (A6, P3).
 3. **For the poster:** synthetic sets distort model comparisons through *training contamination* (A4)
-   and *difficulty compression* (A5), not through favouritism toward the generator.
+   and *uneven difficulty* (A5): pass rates rise for mid-tier models while many tasks stay unsolved
+   by all. The generator does not favour its own tasks.
 
 ## Setup
 
@@ -97,7 +99,9 @@ Pass rate % (rank) on the tasks that every model has results for:
 ![A5 pass rate by set](../figures/a5_pass_rate_by_set.png)
 
 **How to read it.** Each line is one model, going from human-written (TB2) to synthetic (Nemotron) tasks.
-- Most models climb steeply, because Nemotron is easier.
+- Most models climb from TB2 to Nemotron: the average pass rate is higher on Nemotron (A6: 0.30 vs 0.16
+  over 6 models). This is the average only. The share of tasks that every model fails is about the same,
+  0.48 vs 0.50 with matched trials (A6), so the extra passes land on a subset of tasks.
 - DeepSeek (orange) stays nearly flat. Its lead over the 2nd-place model is 16 pp on TB2 but only 5 pp
   on Nemotron.
 - gpt-oss-120b and Qwen3.5-9B swap places on Nemotron. This is the kind of ranking distortion A1 and A3
@@ -113,7 +117,9 @@ the model looks better on that set than on TB2.
   generating the tasks.
 
 **Conclusion.** There's no evidence that the generator favours its own tasks. If anything, Nemotron
-compresses DeepSeek's lead. Synthetic sets distort rankings through difficulty, not generator bias.
+compresses DeepSeek's lead. The higher average pass rate on Nemotron goes mostly to mid-tier models,
+while about half the tasks stay unsolved by every model (A6). Synthetic sets distort rankings through
+how their difficulty is spread, not through generator bias.
 
 ## Caveats (for the Limitations section)
 
@@ -123,6 +129,8 @@ compresses DeepSeek's lead. Synthetic sets distort rankings through difficulty, 
 - **Floor effects.** gpt-oss-20b and Qwen3-8B both score 3% on TB2, so their shifts are noisy. DeepSeek's
   result doesn't depend on them.
 - **One trial per Nemotron task** in E4 and E6, so per-task pass rates there are noisier than on TB2.
+- **A6 overlap.** P3's A6 "common" set (6 models with all three task sets) includes Nemotron-Terminal-8B, which A4 shows is inflated on
+  Nemotron. That raises Nemotron's mean pass rate in A6; A6 without it is a useful check.
 - **Only 5 models in A5.** The null is the other 4 models, so the evidence is directional, not conclusive.
 - **A4 uses one model pair**, with 8B models and a 40K context. The size of the inflation may differ for
   larger students.
