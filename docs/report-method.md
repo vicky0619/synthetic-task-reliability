@@ -111,7 +111,8 @@ TerminalWorld; Nemotron tasks ship no reference solutions. See the Data section 
 ### Sandboxes
 
 Each trial runs in its own remote container. Every run whose results we use ran on Modal, except the
-Qwen3.5-9B runs on Nemotron and TerminalWorld, which used Sail. A Sail round that filled E5/E6 gaps
+Qwen3.5-9B runs on Nemotron and TerminalWorld, which used Sail (all but 10 TerminalWorld trials,
+see below). A Sail round that filled E5/E6 gaps
 (`rerun1`, `docs/p2-handover.md` on branch `p2`) was discarded because Sail could not build some images. The two providers are not interchangeable:
 
 - The 34 Nemotron `dependency_management` tasks verify only if the agent leaves a system-wide `pip`
@@ -121,10 +122,14 @@ Qwen3.5-9B runs on Nemotron and TerminalWorld, which used Sail. A Sail round tha
   not reach the results.
 - 5 TerminalWorld tasks that ran on Modal for every other model produced no reward for Qwen3.5-9B on
   Sail: four failed to build (`tw_100459`, `tw_177860`, `tw_20074`, `tw_99185`, `ImageBuildError`) and
-  one failed during execution (`tw_488034`, `SailboxExecutionError`), per
-  `results/e4_qwen3.5-9b.errors.csv`. After exclusions Qwen3.5-9B has 144 scored TerminalWorld trials
-  where the other three models have 154 each, that is 72 tasks instead of 77. Because missing trials
-  are not counted as failures, its TerminalWorld score is averaged over 5 fewer tasks. **[open]**
+  one failed during execution (`tw_488034`, `SailboxExecutionError`). Their 10 trials were rerun on
+  Modal with otherwise identical settings (job `terminalworld__qwen3.5-9b__full-rerun-modal`, 10 of 10
+  scored, 7 passed) and replace the Sail errors in `results/e4_qwen3.5-9b.csv`. After exclusions every
+  E4 model now has 154 scored TerminalWorld trials over the same 77 tasks.
+- The rerun mattered for the ranking. On the 72 tasks all four models shared before it, Qwen3.5-9B
+  scored 27.1% against gpt-oss-120b's 28.5%; on all 77 tasks it scores 29.9% (46 of 154 trials)
+  against 27.9% (43 of 154), so the two models swap places on TerminalWorld. Missing trials can bias a
+  ranking when the missing tasks are not a random subset; DeepSeek-V3.2 passed each of these 5 at least once.
 
 ### Compute and cost
 
@@ -203,10 +208,9 @@ Babel GPUs are free to the course (`docs/p2-handover.md`, branch `p2`). Paid res
 
 ## Still open
 
-1. **Qwen3.5-9B on Sail.** Either rerun the 5 TerminalWorld tasks above (10 trials) for Qwen3.5-9B on
-   Modal, or report the 72-task coverage as a limitation. A rerun costs about $1-2 of Modal at the P2
-   rate of $0.72 per trial-hour (Qwen3.5-9B's mean TerminalWorld trial took about 10 minutes); the GPU
-   is free. The P2 handover rule "use only Modal results" currently conflicts with this model's E4 data.
+1. **Qwen3.5-9B on Sail.** The 5-task gap is closed, but 144 of its 154 TerminalWorld trials and all
+   its Nemotron trials still ran on Sail, against the P2 handover rule "use only Modal results". The
+   team decides whether to report this as a limitation (no rerun) or rerun the model on Modal.
 2. **Cost cells marked [open].** Each member reads their Fireworks, Modal and Sail dashboards for
    November and fills the table.
 3. **GPU hours on Babel** for the open models (`sacct` per member), if the report gives compute in
