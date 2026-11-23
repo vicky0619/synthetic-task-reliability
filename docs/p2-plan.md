@@ -25,6 +25,9 @@ Done on `p2` (105 tests pass):
 
 Next: Fireworks key, then the DeepSeek Nemotron run; smoke → pilot → full E5/E6; A4/A5 on real data; figures.
 
+**Update 2026-11-21:** E5/E6 runs, A4, A5 and their figures are done (`week1-pilot` merged in for every E4 model).
+Findings: `results/a4_a5_findings.md`; tables: `results/a4_a5_tables.md`; figures: `figures/a4_*.png`, `figures/a5_*.png`.
+
 ---
 
 ## 1. Team updates and what they change (2026-11-16)
@@ -112,11 +115,13 @@ TB2 = public runs + our E5, restricted to the 78 stable tasks. Left out by defau
 DeepSeek-generated trajectories, so its Nemotron advantage is the A4 effect) and the non-LLM agents.
 Needs ≥ 3 models with all three sets: DeepSeek (after our run + P3's TW run), gpt-oss-120b (done), plus P1's Babel models and our pair.
 
-- [ ] Figures: `figures/a4_gain_by_dataset.pdf` (dot plot + CIs), `figures/a5_rank_shift.pdf`.
+- [x] Figures (`analysis/a4_a5_plots.py`): `figures/a4_gain_by_set.png`, `figures/a4_nemotron_strata.png`,
+  `figures/a5_pass_rate_by_set.png`, `figures/a5_shift_vs_tb2.png`. A5 uses the relative-log-odds shift, not rank:
+  DeepSeek-V3.2 is 1st on every set, so its rank can't move.
 
 ### Phase 4: results, writing, poster (Nov 22–25+)
 
-- [ ] Nov 22–23: final A4/A5 runs, figures to P4.
+- [x] Nov 21: final A4/A5 runs and figures (`results/a4_a5_findings.md`).
 - [ ] Nov 24: one paragraph each for Main Results.
 - [ ] Nov 24–25: poster layout and printing.
 - [ ] After the poster session: Data and Related Work in Overleaf.

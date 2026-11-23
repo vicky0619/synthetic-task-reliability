@@ -1,6 +1,15 @@
-# P2 handover: E4 (DeepSeek), E5, E6 status and how to help finish
+# P2 handover: E4 (DeepSeek), E5, E6, A4 and A5 status
 
-Status as of 2026-11-18. Owner: P2. Branch: `p2`.
+Status as of 2026-11-21. Owner: P2. Branch: `p2`.
+
+**A4 and A5 are done (2026-11-21).** Read `results/a4_a5_findings.md` for takeaways, figures and caveats.
+
+- **A4:** fine-tuning on Nemotron data inflates the Nemotron gain to +27.3 pp, against +6.7 pp on TB2.
+  The difference is +20.5 pp, 95% CI [12.6, 28.1].
+- **A5:** no generator self-preference. DeepSeek-V3.2's relative standing *drops* on Nemotron versus TB2
+  (log-odds shift −0.78, CI [−1.31, −0.40]).
+
+`origin/week1-pilot` is merged into `p2`, so `results/e4_*.csv` holds every E4 model.
 
 ## Where things stand
 
@@ -45,6 +54,11 @@ public TB2 runs). Most timed-out trials are still verified and scored; in `rerun
 | `results/e5_tb2.csv` (+ `.errors.csv`) | E5, all three models on TB2 |
 | `results/e6_qwen3-8b.rerun2.csv`, `results/e6_nemotron-terminal-8b.rerun2.csv`, `results/e5_tb2.rerun2.csv` (+ `.errors.csv`) | `rerun2` gap trials; load after the first-pass CSVs |
 | `results/smoke_p2.csv` | E5/E6 smoke tests (1 task each) |
+| `results/e4_*.csv` (from `week1-pilot`) | E4 for every model. `e4_deepseek-v3.2.csv` already includes the `nemotron__deepseek-v3.2__*` runs; don't load both |
+| `results/a4_inflation.csv`, `results/a4_inflation_tb2stable.csv` | A4 main (all 89 TB2 tasks, with by-stratum rows) and the 78-stable-task check |
+| `results/a5_self_preference.csv` | A5 per model and set: pass rate, rank, z, relative log-odds, shift vs TB2 |
+| `results/a4_a5_tables.md`, `results/a4_a5_findings.md` | Report tables, and the write-up for the team |
+| `figures/a4_gain_by_set.png`, `figures/a4_nemotron_strata.png`, `figures/a5_pass_rate_by_set.png`, `figures/a5_shift_vs_tb2.png` | A4/A5 figures (`analysis/a4_a5_plots.py`) |
 
 Columns: `model, task_set, task_id, trial, pass, tokens_in, tokens_out, wall_time, cost`. Errors files list
 trials with no reward and their exception type.
@@ -114,6 +128,55 @@ unfinished trials but never terminates their old sandboxes; they keep billing. `
 - Use only Modal results: the first-pass CSVs plus `*.rerun2.csv` (and later rounds), never `rerun1`.
 - List the rerun CSVs after the originals; `analysis/load_results.py` renumbers trials across files.
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
+- Pass `--max-trials 3` when public TB2 (5 trials per task) is compared with our runs (3).
+- A4/A5 commands: `docs/e5-e6-runs.md`, Step 5.
+- **Sandbox check:** Qwen3.5-9B's synthetic sets ran on Sail (E4) and its TB2 on Modal (E5). A paired
+  Sail vs Modal comparison on the same 87 TB2 tasks is in `results/sandbox_check/` (Sail about 4 pp lower,
+  CI includes zero). It's kept out of the main results; check A1/A3 with and without Qwen3.5-9B.
+
+## Trajectories for A8/A9 (for P3)
+
+Uploaded 2026-11-21 to P3's Drive folder `traj_upload`: 21 archives, one per Harbor job, 0.18 GB in total.
+They cover only the runs behind the committed results (Modal). Left out on purpose: `*-rerun1-*` (Sail, unused),
+`*pilot-smoke*` / `*smoke*` and `sail-oracle-check-*` (setup checks).
+
+**Name format:** `<task_set>__<model>__<round>.tgz`. It unpacks to `<job>/`, the same name without `.tgz`.
+
+- `full`: the first pass (2026-11-17).
+- `full-rerun2-n<N>`: round `rerun2` (2026-11-18), the gap trials only. `N` is the number of trials per task
+  in that job, because `scripts/make_rerun.py` groups the gap tasks by how many trials each one still needed.
+  The task lists are `tasks/rerun2/<set>__<model>.need<N>.txt`.
+- A task can show up in both `full` and a `rerun2` job. Together they hold all its trials; the results CSVs
+  load the original first, then the rerun.
+
+| Archive (`.tgz`) | Exp | Model | Task set | Results CSV |
+| --- | --- | --- | --- | --- |
+| `nemotron__deepseek-v3.2__full-1794896883` | E4 (for P1) | deepseek-v3.2 | Nemotron (224 of the rest, `tasks/e4_deepseek_nemotron_rest.txt`) | `results/nemotron__deepseek-v3.2__full-1794896883.csv`, merged into `results/e4_deepseek-v3.2.csv` |
+| `nemotron__qwen3-8b__full` | E6 | qwen3-8b | Nemotron | `results/e6_qwen3-8b.csv` |
+| `nemotron__qwen3-8b__full-rerun2-n1` | E6 | qwen3-8b | Nemotron | `results/e6_qwen3-8b.rerun2.csv` |
+| `terminalworld__qwen3-8b__full` | E6 | qwen3-8b | TerminalWorld | `results/e6_qwen3-8b.csv` |
+| `terminalworld__qwen3-8b__full-rerun2-n1`, `-n2` | E6 | qwen3-8b | TerminalWorld | `results/e6_qwen3-8b.rerun2.csv` |
+| `nemotron__nemotron-terminal-8b__full` | E6 | nemotron-terminal-8b | Nemotron | `results/e6_nemotron-terminal-8b.csv` |
+| `nemotron__nemotron-terminal-8b__full-rerun2-n1` | E6 | nemotron-terminal-8b | Nemotron | `results/e6_nemotron-terminal-8b.rerun2.csv` |
+| `terminalworld__nemotron-terminal-8b__full` | E6 | nemotron-terminal-8b | TerminalWorld | `results/e6_nemotron-terminal-8b.csv` |
+| `terminalworld__nemotron-terminal-8b__full-rerun2-n1`, `-n2` | E6 | nemotron-terminal-8b | TerminalWorld | `results/e6_nemotron-terminal-8b.rerun2.csv` |
+| `tb2__qwen3-8b__full` | E5 | qwen3-8b | TB2 | `results/e5_tb2.csv` |
+| `tb2__qwen3-8b__full-rerun2-n1`, `-n2`, `-n3` | E5 | qwen3-8b | TB2 | `results/e5_tb2.rerun2.csv` |
+| `tb2__nemotron-terminal-8b__full` | E5 | nemotron-terminal-8b | TB2 | `results/e5_tb2.csv` |
+| `tb2__nemotron-terminal-8b__full-rerun2-n1` | E5 | nemotron-terminal-8b | TB2 | `results/e5_tb2.rerun2.csv` |
+| `tb2__qwen3.5-9b__full` | E5 | qwen3.5-9b | TB2 | `results/e5_tb2.csv` |
+| `tb2__qwen3.5-9b__full-rerun2-n1`, `-n2`, `-n3` | E5 | qwen3.5-9b | TB2 | `results/e5_tb2.rerun2.csv` |
+
+**Inside a job:** `job.log` and `config.json`, plus one folder per trial named `<task_id>__<random suffix>`
+(for example `tw_24507__T9Wr5Z3`), containing:
+- `agent/trajectory.json`: the Terminus-2 steps (the one to parse for A9).
+- `agent/terminus_2.pane`, `agent/recording.cast`: the terminal screen and the asciinema recording.
+- `verifier/reward.txt`, `verifier/test-stdout.txt`, `verifier/ctrf.json`: the score and the test output.
+- `result.json`, `trial.log`, `exception.txt`: `exception.txt` exists only when the trial raised an error,
+  such as `AgentTimeoutError`. Trials with no reward are listed in `results/*.errors.csv`.
+
+The key scan from P3's instructions matched only the fake key that ships with TB2 `sanitize-git-repo`. It shows
+up in that task's own files and, through the agent's commands, in 4 TB2 `job.log` files.
 
 ## Known issues fixed on this branch
 
