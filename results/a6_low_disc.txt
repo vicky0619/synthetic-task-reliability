@@ -1,8 +1,7 @@
 # Low-discrimination tasks from A6 (label 'common'): disc < 0.2 or undefined. Format: <task_set>/<task_id>  # reason
-nemotron/easy__data_processing_task_0029  # disc 0.11
 nemotron/easy__data_processing_task_0832  # all models pass
 nemotron/easy__data_processing_task_4970  # all models pass
-nemotron/easy__data_querying_task_0400  # disc -0.22
+nemotron/easy__data_querying_task_0400  # all models pass
 nemotron/easy__data_querying_task_1075  # all models fail
 nemotron/easy__data_querying_task_1404  # all models fail
 nemotron/easy__data_querying_task_1569  # all models fail
@@ -15,11 +14,10 @@ nemotron/easy__data_science_task_0821  # all models fail
 nemotron/easy__data_science_task_1401  # all models fail
 nemotron/easy__data_science_task_2861  # all models pass
 nemotron/easy__data_science_task_3527  # all models fail
-nemotron/easy__data_science_task_4248  # all models fail
 nemotron/easy__data_science_task_4837  # all models fail
 nemotron/easy__debugging_task_0581  # all models fail
 nemotron/easy__debugging_task_0894  # all models fail
-nemotron/easy__debugging_task_2031  # disc -0.01
+nemotron/easy__debugging_task_2031  # disc -0.04
 nemotron/easy__debugging_task_2090  # all models fail
 nemotron/easy__debugging_task_3053  # all models pass
 nemotron/easy__debugging_task_3588  # all models fail
@@ -27,10 +25,11 @@ nemotron/easy__debugging_task_4423  # all models fail
 nemotron/easy__debugging_task_4574  # all models fail
 nemotron/easy__debugging_task_4575  # all models fail
 nemotron/easy__file_operations_task_0291  # all models fail
-nemotron/easy__file_operations_task_1813  # disc 0.15
+nemotron/easy__file_operations_task_1813  # disc 0.13
 nemotron/easy__file_operations_task_2538  # all models fail
 nemotron/easy__file_operations_task_2654  # all models fail
 nemotron/easy__file_operations_task_4644  # all models fail
+nemotron/easy__file_operations_task_4660  # disc 0.07
 nemotron/easy__scientific_computing_task_0269  # all models fail
 nemotron/easy__scientific_computing_task_0320  # all models fail
 nemotron/easy__scientific_computing_task_1255  # all models fail
@@ -38,14 +37,14 @@ nemotron/easy__scientific_computing_task_1515  # all models fail
 nemotron/easy__scientific_computing_task_2445  # all models fail
 nemotron/easy__scientific_computing_task_2471  # all models fail
 nemotron/easy__scientific_computing_task_4157  # all models fail
-nemotron/easy__scientific_computing_task_4497  # disc -0.09
-nemotron/easy__scientific_computing_task_4568  # disc 0.20
-nemotron/easy__scientific_computing_task_4796  # disc -0.17
+nemotron/easy__scientific_computing_task_4497  # disc -0.32
+nemotron/easy__scientific_computing_task_4568  # all models fail
+nemotron/easy__scientific_computing_task_4796  # disc -0.15
 nemotron/easy__security_task_0153  # all models fail
 nemotron/easy__security_task_0511  # all models fail
 nemotron/easy__security_task_0565  # all models fail
 nemotron/easy__security_task_0715  # all models fail
-nemotron/easy__security_task_0959  # disc 0.14
+nemotron/easy__security_task_0959  # disc 0.18
 nemotron/easy__security_task_0995  # all models fail
 nemotron/easy__security_task_3350  # all models fail
 nemotron/easy__security_task_3966  # all models fail
@@ -57,37 +56,30 @@ nemotron/easy__software_engineering_task_0416  # all models fail
 nemotron/easy__software_engineering_task_0823  # all models fail
 nemotron/easy__software_engineering_task_0860  # all models pass
 nemotron/easy__software_engineering_task_2879  # all models fail
-nemotron/easy__software_engineering_task_3953  # disc -0.12
-nemotron/easy__software_engineering_task_4431  # disc 0.14
+nemotron/easy__software_engineering_task_3953  # disc -0.16
+nemotron/easy__software_engineering_task_4431  # disc -0.04
 nemotron/easy__software_engineering_task_4902  # all models fail
-nemotron/easy__software_engineering_task_4925  # disc 0.20
-nemotron/medium__data_processing_task_0897  # all models fail
 nemotron/medium__data_processing_task_1077  # all models fail
 nemotron/medium__data_processing_task_1822  # all models fail
-nemotron/medium__data_processing_task_2114  # all models fail
 nemotron/medium__data_processing_task_2473  # all models fail
 nemotron/medium__data_processing_task_2781  # all models fail
+nemotron/medium__data_processing_task_3121  # disc 0.09
 nemotron/medium__data_processing_task_3271  # all models fail
 nemotron/medium__data_processing_task_3822  # all models fail
 nemotron/medium__data_processing_task_3974  # all models fail
-nemotron/medium__data_querying_task_0480  # disc 0.14
-nemotron/medium__data_querying_task_0500  # all models fail
+nemotron/medium__data_querying_task_0480  # disc 0.18
 nemotron/medium__data_querying_task_0667  # all models fail
 nemotron/medium__data_querying_task_1432  # all models fail
 nemotron/medium__data_querying_task_1465  # all models fail
-nemotron/medium__data_querying_task_2240  # all models fail
-nemotron/medium__data_querying_task_3254  # disc 0.12
 nemotron/medium__data_querying_task_3898  # all models fail
 nemotron/medium__data_querying_task_4609  # all models fail
 nemotron/medium__data_querying_task_4853  # all models fail
 nemotron/medium__data_science_task_0043  # all models fail
-nemotron/medium__data_science_task_0260  # disc 0.15
+nemotron/medium__data_science_task_0260  # disc 0.13
 nemotron/medium__data_science_task_0516  # all models fail
-nemotron/medium__data_science_task_0728  # all models fail
 nemotron/medium__data_science_task_0734  # all models fail
 nemotron/medium__data_science_task_1523  # all models fail
 nemotron/medium__data_science_task_1982  # all models fail
-nemotron/medium__data_science_task_2060  # disc 0.15
 nemotron/medium__data_science_task_2808  # all models fail
 nemotron/medium__data_science_task_4019  # all models fail
 nemotron/medium__data_science_task_4709  # all models fail
@@ -102,16 +94,15 @@ nemotron/medium__debugging_task_3515  # all models fail
 nemotron/medium__debugging_task_3741  # all models fail
 nemotron/medium__debugging_task_3786  # all models fail
 nemotron/medium__debugging_task_3985  # all models fail
-nemotron/medium__debugging_task_4288  # disc 0.20
 nemotron/medium__debugging_task_4354  # all models fail
 nemotron/medium__file_operations_task_0842  # all models fail
-nemotron/medium__file_operations_task_1089  # disc 0.15
+nemotron/medium__file_operations_task_1089  # disc 0.13
 nemotron/medium__file_operations_task_1334  # all models fail
 nemotron/medium__file_operations_task_1378  # all models fail
 nemotron/medium__file_operations_task_2392  # all models fail
 nemotron/medium__file_operations_task_2747  # all models fail
 nemotron/medium__file_operations_task_3377  # all models fail
-nemotron/medium__file_operations_task_3452  # disc 0.15
+nemotron/medium__file_operations_task_3452  # disc 0.13
 nemotron/medium__file_operations_task_3914  # all models fail
 nemotron/medium__file_operations_task_3981  # all models fail
 nemotron/medium__file_operations_task_4144  # all models fail
@@ -135,11 +126,11 @@ nemotron/medium__security_task_1315  # all models fail
 nemotron/medium__security_task_1976  # all models fail
 nemotron/medium__security_task_2222  # all models fail
 nemotron/medium__security_task_2614  # all models fail
-nemotron/medium__security_task_2636  # disc 0.20
+nemotron/medium__security_task_2636  # all models fail
 nemotron/medium__security_task_2891  # all models fail
 nemotron/medium__security_task_3117  # all models fail
 nemotron/medium__security_task_3520  # all models fail
-nemotron/medium__security_task_3827  # disc -0.18
+nemotron/medium__security_task_3827  # disc 0.01
 nemotron/medium__security_task_3972  # all models fail
 nemotron/medium__software_engineering_task_0712  # all models fail
 nemotron/medium__software_engineering_task_0743  # all models fail
@@ -149,51 +140,53 @@ nemotron/medium__software_engineering_task_1570  # all models fail
 nemotron/medium__software_engineering_task_1723  # all models fail
 nemotron/medium__software_engineering_task_1982  # all models fail
 nemotron/medium__software_engineering_task_2241  # all models fail
+nemotron/medium__software_engineering_task_2608  # disc 0.19
 nemotron/medium__software_engineering_task_3094  # all models fail
 nemotron/medium__software_engineering_task_4806  # all models fail
 terminalworld/tw_105786  # all models fail
-terminalworld/tw_10865  # disc -0.14
-terminalworld/tw_118507  # disc 0.12
-terminalworld/tw_123496  # disc 0.15
-terminalworld/tw_123683  # disc 0.03
+terminalworld/tw_10865  # disc -0.16
+terminalworld/tw_118507  # disc 0.16
+terminalworld/tw_123496  # all models fail
+terminalworld/tw_123683  # disc -0.02
 terminalworld/tw_125169  # all models fail
 terminalworld/tw_143431  # all models fail
 terminalworld/tw_146854  # all models fail
 terminalworld/tw_147435  # all models fail
 terminalworld/tw_15324  # all models fail
-terminalworld/tw_173715  # all models fail
-terminalworld/tw_19419  # disc 0.19
-terminalworld/tw_216162  # disc -0.25
+terminalworld/tw_173715  # disc 0.18
+terminalworld/tw_19419  # disc 0.17
+terminalworld/tw_216162  # disc -0.13
 terminalworld/tw_223822  # all models fail
 terminalworld/tw_289006  # all models fail
-terminalworld/tw_296822  # disc -0.24
-terminalworld/tw_343960  # disc 0.15
+terminalworld/tw_296822  # disc -0.25
+terminalworld/tw_343960  # all models fail
 terminalworld/tw_346538  # all models fail
 terminalworld/tw_347571  # all models fail
 terminalworld/tw_39289  # all models fail
-terminalworld/tw_418270  # all models fail
-terminalworld/tw_433818  # disc 0.05
+terminalworld/tw_418270  # disc 0.19
+terminalworld/tw_433818  # disc 0.07
 terminalworld/tw_441728  # all models fail
 terminalworld/tw_454553  # all models fail
 terminalworld/tw_474864  # all models fail
 terminalworld/tw_486982  # all models fail
-terminalworld/tw_513637  # disc 0.15
+terminalworld/tw_507605  # disc 0.19
+terminalworld/tw_513637  # disc 0.19
 terminalworld/tw_513774  # all models fail
 terminalworld/tw_570064  # all models fail
-terminalworld/tw_586787  # disc 0.14
+terminalworld/tw_586787  # all models fail
 terminalworld/tw_629272  # all models fail
 terminalworld/tw_650591  # all models fail
 terminalworld/tw_661946  # all models fail
-terminalworld/tw_678582  # all models fail
+terminalworld/tw_678582  # disc 0.19
 terminalworld/tw_684031  # disc -0.56
-terminalworld/tw_712739  # disc -0.09
-terminalworld/tw_714449  # disc 0.04
+terminalworld/tw_712739  # disc 0.07
+terminalworld/tw_714449  # disc 0.03
 terminalworld/tw_717308  # all models fail
 terminalworld/tw_732042  # all models fail
 terminalworld/tw_744062  # all models fail
 terminalworld/tw_768161  # all models fail
 terminalworld/tw_7829  # all models fail
-terminalworld/tw_8593  # disc -0.56
+terminalworld/tw_8593  # disc -0.53
 tb2/break-filter-js-from-html  # all models fail
 tb2/chess-best-move  # all models fail
 tb2/circuit-fibsqrt  # all models fail
