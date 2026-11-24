@@ -5,8 +5,10 @@ and `load_rows(["results/"])` don't pick it up.
 
 ## Why it exists
 
-Qwen3.5-9B's synthetic-set runs (E4, P1) used Sail, except 10 TerminalWorld trials, while its TB2 runs (E5, P2)
-used Modal. Any comparison of the model *across* task sets (A1, A3, A5, A9, A10) therefore also switches sandbox.
+Qwen3.5-9B's synthetic-set runs (E4, P1) first used Sail, except 10 TerminalWorld trials, while its TB2 runs
+(E5, P2) used Modal, so any comparison of the model *across* task sets also switched sandbox. **Resolved
+2026-11-22:** P1 reran E4 on Modal (`week1-pilot` 6c0c591), so the main results are now all Modal. This check
+stays as evidence of how much the sandbox alone moves a pass rate.
 
 Two P2 rounds give a paired estimate of the sandbox effect:
 - `rerun1` (2026-11-17) ran Qwen3.5-9B's 127 TB2 gap trials on Sail. It was discarded from the main results

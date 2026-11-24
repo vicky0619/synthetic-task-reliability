@@ -22,7 +22,8 @@ BAD_FLAGS = {"build_fail", "verifier_broken", "noop_pass", "oracle_fail", "oracl
 
 def load_rows(paths):
     """All result rows from the given CSVs (or directories of CSVs), as dicts with `pass` as int.
-    Files ending in .errors.csv or without the collector columns are skipped."""
+    Files ending in .errors.csv or .sail.csv (Sail runs kept only for the sandbox comparison) or
+    without the collector columns are skipped."""
     rows = []
     for path in _expand(paths):
         with open(path, newline="") as f:
@@ -36,11 +37,14 @@ def load_rows(paths):
     return rows
 
 
+SKIP_SUFFIXES = (".errors.csv", ".sail.csv")
+
+
 def _expand(paths):
     for p in map(Path, paths):
         if p.is_dir():
-            yield from sorted(q for q in p.glob("*.csv") if not q.name.endswith(".errors.csv"))
-        elif not p.name.endswith(".errors.csv"):
+            yield from sorted(q for q in p.glob("*.csv") if not q.name.endswith(SKIP_SUFFIXES))
+        elif not p.name.endswith(SKIP_SUFFIXES):
             yield p
 
 

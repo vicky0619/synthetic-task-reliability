@@ -2,14 +2,15 @@
 
 Status as of 2026-11-21. Owner: P2. Branch: `p2`.
 
-**A4 and A5 are done (2026-11-21).** Read `results/a4_a5_findings.md` for takeaways, figures and caveats.
+**A4 and A5 are done (2026-11-21; A5 rerun 2026-11-24 with Qwen3.5-9B's Modal E4 results).** Read `results/a4_a5_findings.md` for takeaways, figures and caveats.
 
 - **A4:** fine-tuning on Nemotron data inflates the Nemotron gain to +27.3 pp, against +6.7 pp on TB2.
   The difference is +20.5 pp, 95% CI [12.6, 28.1].
 - **A5:** no generator self-preference. DeepSeek-V3.2's relative standing *drops* on Nemotron versus TB2
-  (log-odds shift −0.78, CI [−1.31, −0.40]).
+  (log-odds shift −0.81, CI [−1.33, −0.43]).
 
-`origin/week1-pilot` is merged into `p2`, so `results/e4_*.csv` holds every E4 model.
+`origin/week1-pilot` is merged into `p2`, so `results/e4_*.csv` holds every E4 model. The glob also matches
+`e4_qwen3.5-9b.sail.csv`; `analysis/load_results.py` skips `*.sail.csv`, so it isn't loaded.
 
 ## Where things stand
 
@@ -130,9 +131,9 @@ unfinished trials but never terminates their old sandboxes; they keep billing. `
 - Always drop `tasks/exclude_analysis.txt`; on TB2 also report the 78 stable tasks (`tasks/tb2_unstable.txt`).
 - Pass `--max-trials 3` when public TB2 (5 trials per task) is compared with our runs (3).
 - A4/A5 commands: `docs/e5-e6-runs.md`, Step 5.
-- **Sandbox check:** Qwen3.5-9B's synthetic sets ran on Sail (E4) and its TB2 on Modal (E5). A paired
-  Sail vs Modal comparison on the same 87 TB2 tasks is in `results/sandbox_check/` (Sail about 4 pp lower,
-  CI includes zero). It's kept out of the main results; check A1/A3 with and without Qwen3.5-9B.
+- **Sandbox check:** Qwen3.5-9B's E4 runs were first on Sail; P1 reran them on Modal, so every result is
+  now Modal. A paired Sail vs Modal comparison on the same 87 TB2 tasks is in `results/sandbox_check/`
+  (Sail about 4 pp lower, CI includes zero); P1 found +3.0 pp for Modal on Nemotron (CI [−1.1, +7.2]).
 
 ## Trajectories for A8/A9 (for P3)
 
