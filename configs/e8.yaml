@@ -1,15 +1,16 @@
 # E8: LiveCodeBench v6 single-turn baseline (scripts/e8_lcb.py). Same settings for every model.
 temperature: 0.7        # same as the Terminus-2 runs (configs/run.yaml)
-max_tokens: 16384       # room for reasoning models to think; replies cut off here count as fails
+max_tokens: 32768       # same as E4 for most models; replies cut off here count as fails
 request_timeout: 900    # seconds per API call
 
 # Per-model changes on top of configs/models.yaml. The small models use their models.yaml entries
-# (Babel vLLM, same servers and ports as E4-E6). DeepSeek-V3.2 uses its Fireworks deployment entry.
+# (Babel vLLM, same servers and ports as E4-E6). DeepSeek-V3.2 uses its Fireworks deployment entry
+# (run with scripts/e8_fireworks.py).
 overrides:
-  # E4 used Fireworks serverless, which this account can no longer reach (Fireworks retired it on
-  # 2026-11-07). For E8 it is served on Babel with vLLM instead, like the small models:
+  # E4 ran gpt-oss-120b on Fireworks serverless, which Fireworks retired on 2026-11-07. For E8 it was
+  # served on Babel with vLLM instead, like the small models, e.g.
   #   sbatch --gres=gpu:L40S:4 --export=ALL,REASONING_PARSER=openai_gptoss serve_model.sbatch openai/gpt-oss-120b 8006
-  # then tunnel local port 8006 to it. Not used by the team before E8: test with --limit 3 first.
+  # with local port 8006 tunnelled to it.
   gpt-oss-120b:
     model_name: openai/openai/gpt-oss-120b
     api_base: http://localhost:8006/v1
