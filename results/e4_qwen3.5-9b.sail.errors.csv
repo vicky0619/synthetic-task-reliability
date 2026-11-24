@@ -1,0 +1,17 @@
+model,task_set,task_id,exception_type
+qwen3.5-9b,terminalworld,tw_24507,ImageBuildError
+qwen3.5-9b,terminalworld,tw_247983,ImageBuildError
+qwen3.5-9b,terminalworld,tw_332013,ImageBuildError
+qwen3.5-9b,terminalworld,tw_425218,ImageBuildError
+qwen3.5-9b,terminalworld,tw_593620,ImageBuildError
+qwen3.5-9b,terminalworld,tw_678026,ImageBuildError
+qwen3.5-9b,terminalworld,tw_661946,RuntimeError
+qwen3.5-9b,terminalworld,tw_744060,ImageBuildError
+qwen3.5-9b,terminalworld,tw_24507,ImageBuildError
+qwen3.5-9b,terminalworld,tw_247983,ImageBuildError
+qwen3.5-9b,terminalworld,tw_332013,ImageBuildError
+qwen3.5-9b,terminalworld,tw_425218,ImageBuildError
+qwen3.5-9b,terminalworld,tw_593620,ImageBuildError
+qwen3.5-9b,terminalworld,tw_678026,ImageBuildError
+qwen3.5-9b,terminalworld,tw_661946,RuntimeError
+qwen3.5-9b,terminalworld,tw_744060,ImageBuildError
