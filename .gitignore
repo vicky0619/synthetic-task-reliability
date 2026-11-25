@@ -13,3 +13,7 @@ docs/superpowers/
 # Personal notes (not shared)
 .private/
 /logs/
+
+# Local trajectory archives for upload, macOS metadata
+/traj_upload/
+.DS_Store
