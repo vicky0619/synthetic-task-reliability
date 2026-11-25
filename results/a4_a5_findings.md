@@ -1,6 +1,6 @@
 # A4 and A5: findings (P2)
 
-Owner: P2. Status: done on branch `p2` (2026-11-21). Exact numbers for the report are in
+Owner: P2. Status: done on branch `p2` (2026-11-21; A5 rerun 2026-11-24 after Qwen3.5-9B's E4 moved to Modal). Exact numbers for the report are in
 [`a4_a5_tables.md`](a4_a5_tables.md); raw outputs are [`a4_inflation.csv`](a4_inflation.csv) (with the 78-task check in
 [`a4_inflation_tb2stable.csv`](a4_inflation_tb2stable.csv)) and
 [`a5_self_preference.csv`](a5_self_preference.csv).
@@ -14,7 +14,7 @@ Owner: P2. Status: done on branch `p2` (2026-11-21). Exact numbers for the repor
    the TB2 gain.
 2. **A5: there's no generator self-preference.** DeepSeek-V3.2 generated the Nemotron tasks, yet its
    standing relative to the other models is *lower* on Nemotron than on TB2 (relative log-odds shift
-   −0.78, CI [−1.31, −0.40]). Nemotron has a higher *average* pass rate than TB2, and most of that
+   −0.81, CI [−1.33, −0.43]). Nemotron has a higher *average* pass rate than TB2, and most of that
    extra goes to the mid-tier models, which shrinks DeepSeek's lead. Nemotron is not easy overall,
    though: about half its tasks are failed by every model, as on TB2 (A6, P3).
 3. **For the poster:** synthetic sets distort model comparisons through *training contamination* (A4)
@@ -90,23 +90,22 @@ Pass rate % (rank) on the tasks that every model has results for:
 
 | Model | TB2 (n=78) | TerminalWorld (n=77) | Nemotron (n=259) | Shift: TerminalWorld vs TB2 | Shift: Nemotron vs TB2 |
 |---|---:|---:|---:|---|---|
-| **DeepSeek-V3.2 (generator)** | 39.3 (1) | 46.8 (1) | 43.2 (1) | −0.53 [−1.10, −0.07] | **−0.78** [−1.31, −0.40] |
-| gpt-oss-120b | 20.9 (3) | 27.9 (3) | 38.2 (2) | −0.46 [−1.02, +0.02] | −0.10 [−0.60, +0.33] |
-| gpt-oss-20b | 3.0 (4.5) | 11.7 (5) | 22.0 (4) | +0.62 [−0.07, +1.45] | +1.27 [+0.73, +2.08] |
-| Qwen3-8B | 3.0 (4.5) | 14.3 (4) | 7.0 (5) | +0.85 [+0.07, +2.06] | −0.06 [−0.82, +1.14] |
-| Qwen3.5-9B | 23.1 (2) | 29.9 (2) | 35.9 (3) | −0.49 [−1.04, −0.01] | −0.32 [−0.75, −0.01] |
+| **DeepSeek-V3.2 (generator)** | 39.3 (1) | 46.8 (1) | 43.2 (1) | −0.54 [−1.12, −0.06] | **−0.81** [−1.33, −0.43] |
+| gpt-oss-120b | 20.9 (3) | 27.9 (3) | 38.2 (3) | −0.46 [−1.02, +0.00] | −0.12 [−0.63, +0.30] |
+| gpt-oss-20b | 3.0 (4.5) | 11.7 (5) | 22.0 (4) | +0.61 [−0.06, +1.44] | +1.24 [+0.70, +2.06] |
+| Qwen3-8B | 3.0 (4.5) | 14.3 (4) | 7.0 (5) | +0.85 [+0.07, +2.06] | −0.09 [−0.85, +1.11] |
+| Qwen3.5-9B | 23.1 (2) | 30.5 (2) | 39.0 (2) | −0.46 [−0.98, −0.03] | −0.22 [−0.64, +0.09] |
 
 ![A5 pass rate by set](../figures/a5_pass_rate_by_set.png)
 
 **How to read it.** Each line is one model, going from human-written (TB2) to synthetic (Nemotron) tasks.
-- Most models climb from TB2 to Nemotron: the average pass rate is higher on Nemotron (A6: 0.30 vs 0.16
+- Most models climb from TB2 to Nemotron: the average pass rate is higher on Nemotron (A6: 0.31 vs 0.16
   over 6 models). This is the average only. The share of tasks that every model fails is about the same,
-  0.48 vs 0.50 with matched trials (A6), so the extra passes land on a subset of tasks.
-- DeepSeek (orange) stays nearly flat. Its lead over the 2nd-place model is 16 pp on TB2 but only 5 pp
+  0.46 vs 0.50 with matched trials (A6), so the extra passes land on a subset of tasks.
+- DeepSeek (orange) stays nearly flat. Its lead over the 2nd-place model is 16 pp on TB2 but only 4 pp
   on Nemotron.
-- gpt-oss-120b and Qwen3.5-9B swap places on Nemotron. That's the kind of ranking distortion A1 and A3
-  measure, but the gap is only about 2 pp. Qwen3.5-9B's synthetic runs used Sail, which scored it about 4 pp
-  lower on TB2 (see Caveats), so this swap may come partly from the sandbox.
+- The ranking itself is the same on all three sets: DeepSeek, Qwen3.5-9B, gpt-oss-120b, then the two
+  floor models. On Nemotron, gpt-oss-120b closes to within 1 pp of Qwen3.5-9B (38.2 vs 39.0).
 
 ![A5 shift vs TB2](../figures/a5_shift_vs_tb2.png)
 
@@ -132,10 +131,11 @@ how their difficulty is spread, not through generator bias.
 - **One trial per Nemotron task** in E4 and E6, so per-task pass rates there are noisier than on TB2.
 - **A6 overlap.** P3's A6 "common" set (6 models with all three task sets) includes Nemotron-Terminal-8B, which A4 shows is inflated on
   Nemotron. That raises Nemotron's mean pass rate in A6; A6 without it is a useful check.
-- **Qwen3.5-9B's sandbox differs between sets.** Its Nemotron and TerminalWorld runs used Sail and its TB2
-  runs used Modal. On the same 87 TB2 tasks, Sail scored it about 4 pp lower (CI includes zero;
-  `results/sandbox_check/`). Without Qwen3.5-9B, A5 is unchanged: DeepSeek-V3.2's Nemotron shift is −0.87
-  [−1.45, −0.47]. Its ~2 pp swap with gpt-oss-120b on Nemotron may come partly from the sandbox.
+- **Sandbox.** Every run in A5 now uses Modal. Qwen3.5-9B's E4 runs first used Sail; P1 reran them on
+  Modal (`week1-pilot` 6c0c591), which raised its Nemotron pass rate from 35.9% to 39.0%, moving it from
+  3rd to 2nd. The Sail results stay in `results/e4_qwen3.5-9b.sail.csv` for the sandbox comparison;
+  `analysis/load_results.py` skips `*.sail.csv`. Without Qwen3.5-9B, A5 is unchanged: DeepSeek-V3.2's
+  Nemotron shift is −0.87 [−1.45, −0.47].
 - **Only 5 models in A5.** The null is the other 4 models, so the evidence is directional, not conclusive.
 - **A4 uses one model pair**, with 8B models and a 40K context. The size of the inflation may differ for
   larger students.
