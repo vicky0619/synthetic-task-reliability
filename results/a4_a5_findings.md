@@ -1,6 +1,6 @@
 # A4 and A5: findings (P2)
 
-Owner: P2. Status: done on branch `p2` (2026-11-21; A5 rerun 2026-11-24 after Qwen3.5-9B's E4 moved to Modal). Exact numbers for the report are in
+Owner: P2. Status: done on branch `p2` (2026-11-21; A5 rerun 2026-11-24 after Qwen3.5-9B's E4 moved to Modal; A4 and A5 rerun 2026-11-25 with P3's 44-task exclusion list from `p3/analysis`, which keeps 14 more TerminalWorld tasks and changes no conclusion). Exact numbers for the report are in
 [`a4_a5_tables.md`](a4_a5_tables.md); raw outputs are [`a4_inflation.csv`](a4_inflation.csv) (with the 78-task check in
 [`a4_inflation_tb2stable.csv`](a4_inflation_tb2stable.csv)) and
 [`a5_self_preference.csv`](a5_self_preference.csv).
@@ -10,11 +10,11 @@ Owner: P2. Status: done on branch `p2` (2026-11-21; A5 rerun 2026-11-24 after Qw
 1. **A4: fine-tuning on synthetic data inflates synthetic scores.** Nemotron-Terminal-8B, which is
    Qwen3-8B fine-tuned on Nemotron data, gains **+27.3 pp on Nemotron tasks but only +6.7 pp on TB2**,
    about 4 times as much. The gap (+20.5 pp, 95% CI [12.6, 28.1]) excludes zero, and it holds on the
-   78 stable TB2 tasks too (+19.6 pp [10.9, 27.5]). On TerminalWorld the gain (+9.7 pp) is close to
+   78 stable TB2 tasks too (+19.6 pp [11.2, 27.6]). On TerminalWorld the gain (+9.3 pp) is close to
    the TB2 gain.
 2. **A5: there's no generator self-preference.** DeepSeek-V3.2 generated the Nemotron tasks, yet its
    standing relative to the other models is *lower* on Nemotron than on TB2 (relative log-odds shift
-   −0.81, CI [−1.33, −0.43]). Nemotron has a higher *average* pass rate than TB2, and most of that
+   −0.81, CI [−1.34, −0.43]). Nemotron has a higher *average* pass rate than TB2, and most of that
    extra goes to the mid-tier models, which shrinks DeepSeek's lead. Nemotron is not easy overall,
    though: about half its tasks are failed by every model, as on TB2 (A6, P3).
 3. **For the poster:** synthetic sets distort model comparisons through *training contamination* (A4)
@@ -41,15 +41,15 @@ between them isolates the effect of the synthetic training.
 | Task set | Tasks | Qwen3-8B | Nemotron-Terminal-8B | Gain [95% CI] | Only tuned / only base pass | McNemar p |
 |---|---:|---:|---:|---|---:|---:|
 | Nemotron | 264 | 7.2 | 34.5 | **+27.3** [21.6, 33.0] | 75 / 3 | <0.001 |
-| TerminalWorld | 77 | 14.3 | 24.0 | +9.7 [1.9, 17.5] | 9 / 2 | 0.065 |
-| TB2 (all 89) | 89 | 3.0 | 9.7 | +6.7 [1.9, 12.0] | 6 / 1 | 0.125 |
+| TerminalWorld | 91 | 13.2 | 22.5 | +9.3 [2.2, 16.5] | 10 / 2 | 0.039 |
+| TB2 (all 89) | 89 | 3.0 | 9.7 | +6.7 [1.9, 12.4] | 6 / 1 | 0.125 |
 | TB2 (78 stable, check) | 78 | 3.0 | 10.7 | +7.7 [2.1, 14.1] | 6 / 1 | 0.125 |
 
 | Difference in gains | Main: TB2 all 89, pp [95% CI] | Check: TB2 78 stable |
 |---|---|---|
-| Nemotron − TB2 | **+20.5** [12.6, 28.1] | +19.6 [10.9, 27.5] |
-| Nemotron − TerminalWorld | **+17.5** [7.6, 27.4] | +17.5 [7.4, 27.3] |
-| TerminalWorld − TB2 | +3.0 [−6.7, 12.4] | +2.1 [−8.1, 12.2] |
+| Nemotron − TB2 | **+20.5** [12.6, 28.1] | +19.6 [11.2, 27.6] |
+| Nemotron − TerminalWorld | **+17.9** [8.6, 27.0] | +17.9 [8.8, 27.1] |
+| TerminalWorld − TB2 | +2.6 [−6.1, 11.4] | +1.7 [−7.8, 10.7] |
 
 ![A4 gain by task set](../figures/a4_gain_by_set.png)
 
@@ -88,13 +88,13 @@ member of the null set.
 
 Pass rate % (rank) on the tasks that every model has results for:
 
-| Model | TB2 (n=78) | TerminalWorld (n=77) | Nemotron (n=259) | Shift: TerminalWorld vs TB2 | Shift: Nemotron vs TB2 |
+| Model | TB2 (n=78) | TerminalWorld (n=91) | Nemotron (n=259) | Shift: TerminalWorld vs TB2 | Shift: Nemotron vs TB2 |
 |---|---:|---:|---:|---|---|
-| **DeepSeek-V3.2 (generator)** | 39.3 (1) | 46.8 (1) | 43.2 (1) | −0.54 [−1.12, −0.06] | **−0.81** [−1.33, −0.43] |
-| gpt-oss-120b | 20.9 (3) | 27.9 (3) | 38.2 (3) | −0.46 [−1.02, +0.00] | −0.12 [−0.63, +0.30] |
-| gpt-oss-20b | 3.0 (4.5) | 11.7 (5) | 22.0 (4) | +0.61 [−0.06, +1.44] | +1.24 [+0.70, +2.06] |
-| Qwen3-8B | 3.0 (4.5) | 14.3 (4) | 7.0 (5) | +0.85 [+0.07, +2.06] | −0.09 [−0.85, +1.11] |
-| Qwen3.5-9B | 23.1 (2) | 30.5 (2) | 39.0 (2) | −0.46 [−0.98, −0.03] | −0.22 [−0.64, +0.09] |
+| **DeepSeek-V3.2 (generator)** | 39.3 (1) | 47.2 (1) | 43.2 (1) | −0.45 [−1.02, +0.02] | **−0.81** [−1.34, −0.43] |
+| gpt-oss-120b | 20.9 (3) | 26.4 (3) | 38.2 (3) | −0.47 [−1.04, −0.01] | −0.12 [−0.66, +0.29] |
+| gpt-oss-20b | 3.0 (4.5) | 9.9 (5) | 22.0 (4) | +0.49 [−0.20, +1.34] | +1.24 [+0.69, +2.07] |
+| Qwen3-8B | 3.0 (4.5) | 13.2 (4) | 7.0 (5) | +0.82 [+0.05, +2.03] | −0.09 [−0.85, +1.09] |
+| Qwen3.5-9B | 23.1 (2) | 30.8 (2) | 39.0 (2) | −0.38 [−0.88, +0.03] | −0.22 [−0.64, +0.11] |
 
 ![A5 pass rate by set](../figures/a5_pass_rate_by_set.png)
 

@@ -157,7 +157,7 @@ def test_repo_exclusion_lists_match_task_lists():
     for s, t in drop | unstable:
         assert t in (ROOT / f"tasks/{s}.txt").read_text().split(), (s, t)
     by_set = {s: sum(1 for x, _ in drop if x == s) for s in ("nemotron", "terminalworld", "tb2")}
-    assert by_set == {"nemotron": 35, "terminalworld": 21, "tb2": 0}
+    assert by_set == {"nemotron": 35, "terminalworld": 9, "tb2": 0}
     assert len(unstable) == 11
     rest = (ROOT / "tasks/e4_deepseek_nemotron_rest_analysed.txt").read_text().split()
     assert len(rest) == 194 and not {("nemotron", t) for t in rest} & drop
