@@ -18,8 +18,7 @@ intervals.
 Conventions (docs/e5-e6-runs.md, Step 5; docs/p2-handover.md, "For the analysis"): list first-pass
 CSVs before their reruns; always drop tasks/exclude_analysis.txt; drop tasks/tb2_unstable.txt
 because the TB2 column mixes public runs with ours; --max-trials 3 because public TB2 has about 5
-trials per task and our runs 3. Check: without qwen3.5-9b (its synthetic-set runs used Sail
-sandboxes, everything else Modal).
+trials per task and our runs 3.
 
 Usage:
   F="results/e4_deepseek-v3.2.csv results/e4_gpt-oss-120b.csv results/e4_gpt-oss-20b.csv \\
@@ -29,8 +28,7 @@ Usage:
   EX="--exclude tasks/exclude_analysis.txt --exclude tasks/tb2_unstable.txt"
   uv run python analysis/a1_rank_agreement.py $F $EX --max-trials 3 --label main \\
       --out results/a1_rank_agreement.csv --scores results/a1_model_scores.csv
-  uv run python analysis/a1_rank_agreement.py $F $EX --max-trials 3 --drop-model qwen3.5-9b \\
-      --label no_qwen3.5 --out results/a1_rank_agreement_no_qwen3.5.csv
+(in zsh, write ${=F} and ${=EX})
 """
 import argparse
 import csv
