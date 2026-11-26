@@ -1,8 +1,8 @@
 # A8: manual review of problem tasks
 
 Data: `results/a8_review.csv` (one row per task), `results/a8_flagged.txt` (the tasks with a defect, for A7).
-Helper: `analysis/a8_inspect.py` (test in `tests/test_a8_inspect.py`). Reviewed 2026-11-25 by P3; trials as
-in A9 (`docs/a9-failures.md`).
+Helper: `analysis/a8_inspect.py` (test in `tests/test_a8_inspect.py`). Reviewed 2026-11-25 by P3; Qwen3.5-9B's
+trials added 2026-11-26. Trials as in A9 (`docs/a9-failures.md`).
 
 ## Setup
 
@@ -17,11 +17,12 @@ in A9 (`docs/a9-failures.md`).
   - 3 candidates for the poster examples panel: `tw_582345`, `tw_312373`, and Nemotron
     `medium__debugging_task_0088` (from E7, already excluded).
 - **What was read.** For each task: the instruction, the tests and the reference solution. For each of
-  its trials (10 per TerminalWorld task, 5 per Nemotron task): the failing tests, their assertion messages
+  its trials (12 per TerminalWorld task, 6 per Nemotron task): the failing tests, their assertion messages
   and the agent's commands. Where a verdict depended on it, a passing trajectory or an external URL was
   also checked.
-- **Models.** DeepSeek-V3.2, gpt-oss-120b, gpt-oss-20b, Nemotron-Terminal-8B and Qwen3-8B. Qwen3.5-9B's
-  trajectories on the synthetic sets are not in the shared folder yet (same gap as A9).
+- **Models.** DeepSeek-V3.2, gpt-oss-120b, gpt-oss-20b, Nemotron-Terminal-8B, Qwen3-8B and Qwen3.5-9B.
+  Qwen3.5-9B was added after the first review. Its 4 passes and its failures on 4497 and 2336 were read
+  and support the verdicts (see the evidence column).
 
 **Categories.** The first matching one is the main category; a second one goes in `also`.
 
@@ -52,8 +53,8 @@ Each task's evidence is in `results/a8_review.csv`. The clearest cases:
 | --- | --- |
 | `tw_570064` | `test_state.py` is a SyntaxError on the verifier's Python (a backslash inside an f-string, legal only from 3.12). No test runs, so no agent can pass |
 | Nemotron `medium__scientific_computing_task_2493` | The Barnes-Hut accuracy test checks its own stub, which returns zero force, not the agent's code. Its error is always 1.00 |
-| Nemotron `easy__scientific_computing_task_4497` | The instruction and its example use explicit Euler; the test checks semi-implicit Euler. The three models that followed the instruction fail at step 1; gpt-oss-20b passed by not following it |
-| Nemotron `medium__scientific_computing_task_2336` | Three correct implementations give the same 17,059,604.93% energy change, so the 1% bound cannot be met. Qwen3-8B passed only because a bug wrote a single output row, which skips the check |
+| Nemotron `easy__scientific_computing_task_4497` | The instruction and its example use explicit Euler; the test checks semi-implicit Euler. The four models that followed the instruction fail at step 1; gpt-oss-20b passed by not following it |
+| Nemotron `medium__scientific_computing_task_2336` | Four correct implementations give the same 17,059,604.93% energy change, so the 1% bound cannot be met. Qwen3-8B passed only because a bug wrote a single output row, which skips the check |
 | `tw_7829` | The test requires the binary at `/app/a.out`, which the instruction never names. 5 trials found the right root cause and failed only on this |
 | `tw_8593` | The instruction says the working directory "can be anywhere"; the test requires `/root/st-0.4.1` |
 | `tw_582345` | The test only checks that `push_result.txt` says `push_verified`. One trial passed although its own final message says the push failed |
@@ -72,10 +73,11 @@ Each task's evidence is in `results/a8_review.csv`. The clearest cases:
    - 5 of the 6 negative-discrimination tasks have a defect that either fails models which follow the
      instruction (4497, 8593, 296822) or passes work that is wrong (2336, 684031).
    - The sixth (Nemotron 3953) is noise from 4 scored models.
-4. **Many "all models fail" tasks are unsolvable rather than hard.** Of the 11 reviewed tasks that no
-   model passes, 8 have a defect (3 broken tests, 3 tests too strict, 2 unclear instructions), and
-   in 5 of them at least one trial did the substantive work. So A6's all-fail shares overstate
-   difficulty, by an unknown amount.
+4. **Many "all models fail" tasks are unsolvable rather than hard.** Of the 10 reviewed tasks that no
+   model passes, 7 have a defect (3 broken tests, 2 tests too strict, 2 unclear instructions). In at
+   least 4 of them (`tw_7829`, `tw_474864`, `tw_717308`, Nemotron 2473) some trials did the work the
+   instruction asks for and failed only on the defect. So A6's all-fail shares overstate difficulty, by
+   an unknown amount.
 5. **Loose tests reward claims instead of work.**
    - In 7 tasks the test can be passed without doing the task:
      - a success marker written after a failed push (`tw_582345`)
@@ -132,8 +134,6 @@ Each task's evidence is in `results/a8_review.csv`. The clearest cases:
   models). The `test_too_strict` and `instruction_unclear` verdicts are judgment calls.
 - **Not a random sample of all tasks.** The defect share here does not estimate the defect rate of
   Nemotron or TerminalWorld.
-- **Qwen3.5-9B missing.** Its synthetic-set trajectories are not available, so pass counts cover 5
-  models.
 - **Live URLs.** Two verdicts (`tw_347571`, `tw_486982`) relied on URLs that worked on 2026-11-25.
 
 ## Reproduce

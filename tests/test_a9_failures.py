@@ -77,7 +77,8 @@ def test_find_jobs_skips_checks_and_sail(tmp_path):
     for name in ("tb2__m__full", "tb2__m__full-rerun2-n1", "tb2__m__full-sail", "tb2__nop__smoke",
                  "tb2__m__e2", "e8_gen", "terminalworld__m__full-rerun-modal"):
         (tmp_path / name).mkdir()
-    assert [p.split("/")[-1] for p in find_jobs([str(tmp_path)])] == ["tb2__m__full", "tb2__m__full-rerun2-n1"]
+    assert sorted(p.split("/")[-1] for p in find_jobs([str(tmp_path)])) == [
+        "tb2__m__full", "tb2__m__full-rerun2-n1", "terminalworld__m__full-rerun-modal"]
 
 
 def test_summarize_shares():

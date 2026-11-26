@@ -54,9 +54,9 @@ ENV = {"ImageBuildError", "RuntimeError", "AgentSetupTimeoutError", "Environment
        "UnicodeDecodeError"}
 PLANNED = {"nemotron": 1, "terminalworld": 2, "tb2": 3}
 # Job-name parts that mark runs outside the analysed results (setup checks, Sail, E2 calibration).
-# `rerun-modal` is Qwen3.5-9B's 5-task TerminalWorld patch, superseded by its full Modal rerun
-# (`*__qwen3.5-9b__full-modal`), which is what results/e4_qwen3.5-9b.csv holds.
-SKIP_JOBS = ("sail", "__e2", "oracle", "nop", "smoke", "pilot", "rerun1", "rerun-modal")
+# Qwen3.5-9B's TerminalWorld results are `*__full-modal` plus `*__full-rerun-modal`, which holds the 5
+# tasks missing from the full run; together they make up results/e4_qwen3.5-9b.csv.
+SKIP_JOBS = ("sail", "__e2", "oracle", "nop", "smoke", "pilot", "rerun1")
 STEP_CAP = 200
 TRIAL_COLUMNS = ["source", "model", "task_set", "task_id", "job", "trial_name", "started_at", "reward",
                  "exception", "outcome", "duration_sec", "timeout_sec", "n_steps", "api_sec_mean"]

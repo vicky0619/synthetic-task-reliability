@@ -1,7 +1,7 @@
 # A9: failure modes
 
 Script: `analysis/a9_failures.py` (method in its docstring; tests in `tests/test_a9_failures.py`).
-Figure: `analysis/a9_plots.py`. Data as of 2026-11-23.
+Figure: `analysis/a9_plots.py`. Data as of 2026-11-26.
 
 ## Setup
 
@@ -12,9 +12,9 @@ Figure: `analysis/a9_plots.py`. Data as of 2026-11-23.
   `yoonholee/terminalbench-trajectories`, Terminus-2 rows, deduplicated on `trial_name`. It has no
   exception field, so timeouts and step limits are inferred (see "Checks").
 - **Tasks**: the same exclusions as A6 (`tasks/exclude_analysis.txt`, `tasks/tb2_unstable.txt`).
-- **Missing:** Qwen3.5-9B on Nemotron and TerminalWorld. Its results now come from a full Modal rerun
-  (`nemotron__qwen3.5-9b__full-modal`, `terminalworld__qwen3.5-9b__full-modal`), and those two jobs are not
-  in the Drive folder yet. Its TB2 runs (E5) are included. Rerun the script once the archives are added.
+- **Qwen3.5-9B on the synthetic sets:** the full Modal rerun (`*__qwen3.5-9b__full-modal`), plus
+  `terminalworld__qwen3.5-9b__full-rerun-modal` for the 5 TerminalWorld tasks the full run lacks
+  (`tw_100459`, `tw_177860`, `tw_20074`, `tw_488034`, `tw_99185`). Its earlier Sail runs are not used.
 
 ## Outcomes
 
@@ -37,11 +37,13 @@ Share of trials, and the timeout share of failed trials (wrong output + timeout 
 | Nemotron | gpt-oss-20b | 265 | 22% | 77% | 1% | – | <1% | **1%** |
 | Nemotron | nemotron-terminal-8b | 265 | 34% | 20% | 45% | – | <1% | **69%** |
 | Nemotron | qwen3-8b | 265 | 7% | 55% | 37% | – | – | **40%** |
+| Nemotron | qwen3.5-9b | 265 | 38% | 45% | 16% | – | <1% | **27%** |
 | TerminalWorld | deepseek-v3.2 | 182 | 47% | 43% | 10% | – | – | **19%** |
 | TerminalWorld | gpt-oss-120b | 182 | 26% | 68% | 5% | – | – | **7%** |
 | TerminalWorld | gpt-oss-20b | 182 | 10% | 87% | 3% | – | – | **4%** |
 | TerminalWorld | nemotron-terminal-8b | 182 | 23% | 23% | 54% | – | – | **70%** |
 | TerminalWorld | qwen3-8b | 182 | 13% | 68% | 19% | – | – | **22%** |
+| TerminalWorld | qwen3.5-9b | 182 | 31% | 47% | 22% | – | – | **32%** |
 | TB2 | deepseek-v3.2 (public) | 390 | 40% | 43% | 17% | – | – | **28%** |
 | TB2 | gpt-oss-120b (public) | 403 | 19% | 71% | 10% | – | – | **12%** |
 | TB2 | gpt-oss-20b (public) | 406 | 3% | 81% | 4% | 11% | – | **5%** |
@@ -55,14 +57,16 @@ Share of trials, and the timeout share of failed trials (wrong output + timeout 
 
 1. **How a model fails depends on the model more than on the task set.** DeepSeek-V3.2 and the two
    gpt-oss models mostly fail with a wrong output: 81–99% of their failures on the synthetic sets. The
-   Qwen-family 8–9B models fail largely by timeout: Nemotron-Terminal-8B 69–70% of failures on the
-   synthetic sets and 94% on TB2, Qwen3.5-9B 71% on TB2, Qwen3-8B 22–40%.
+   Qwen-family 8–9B models fail by timeout far more often: Nemotron-Terminal-8B 69–70% of failures on
+   the synthetic sets and 94% on TB2, Qwen3.5-9B 27–32% and 71%, Qwen3-8B 22–40% and 33%.
 2. **For the same model, timeouts are a smaller share of failures on the synthetic sets than on TB2.**
    DeepSeek-V3.2: 13% (Nemotron) and 19% (TerminalWorld) against 28% (public TB2). gpt-oss-120b: 1% and
-   7% against 12%. Nemotron-Terminal-8B: 69–70% against 94%. The exception is Qwen3-8B on Nemotron (40%
+   7% against 12%. Nemotron-Terminal-8B: 69–70% against 94%. Qwen3.5-9B: 27% and 32% against 71%. The
+   exception is Qwen3-8B on Nemotron (40%
    against 33%). Synthetic tasks fail more often because the agent finishes with a wrong answer, and less
-   often because it runs out of time. One reading is that the synthetic tasks need shorter runs; the
-   public and our TB2 runs also differ in inference provider, so this comparison is suggestive only.
+   often because it runs out of time. One reading is that the synthetic tasks need shorter runs. For
+   the API models the public TB2 runs used another inference provider, so their comparison is
+   suggestive only; the 8–9B models ran on the same serving on all three sets.
 3. **The 8B models' timeouts are mostly slow serving, not long agent loops.** Every model writes about
    1,000 output tokens per step. What differs is the generation speed (median over trials):
 
@@ -71,7 +75,7 @@ Share of trials, and the timeout share of failed trials (wrong output + timeout 
    | gpt-oss-120b | Fireworks | about 130 | 6–8 |
    | gpt-oss-20b | Babel vLLM | about 55 | 14–17 |
    | DeepSeek-V3.2 | Fireworks | about 40 | 20–29 |
-   | Qwen3.5-9B (TB2) | Babel vLLM | about 25 | 24 |
+   | Qwen3.5-9B | Babel vLLM | 25–30 | 12–26 |
    | Qwen3-8B | Babel vLLM | 20–25 | 50–63 |
    | Nemotron-Terminal-8B | Babel vLLM | 13–20 | 58–105 |
 
@@ -92,7 +96,7 @@ Share of trials, and the timeout share of failed trials (wrong output + timeout 
 ## Checks
 
 - **Same trials as the result CSVs.** For every model and set, the scored trials and passes here match
-  the result CSVs exactly (13 pairs of ours, 3 public models), after the same exclusions.
+  the result CSVs exactly (15 pairs of ours, 3 public models), after the same exclusions.
 - **Timeout rule for the public data.** A public trial counts as a timeout if its duration is at least
   the task's agent timeout (`task.toml`). On our E5 trials, where the exception is known, this rule finds
   all 501 timeouts and wrongly flags 8 of the 297 others (3%). Public timeouts may therefore be slightly
@@ -102,7 +106,6 @@ Share of trials, and the timeout share of failed trials (wrong output + timeout 
 
 ## Caveats
 
-- Qwen3.5-9B's synthetic-set trajectories are not in yet (see Setup).
 - "Wrong output" covers several things: a wrong answer, a partial solution, or giving up early. Telling
   them apart needs reading the trajectories, which is A8's job for selected tasks.
 - The public runs used other inference providers (DeepSeek API, Together AI), so their speed, and with it
