@@ -78,6 +78,10 @@ DeepSeek-V3.2 passed 10 of the 23 and gpt-oss-120b passed 4. Each task was then 
 log, the failing tests and the trajectory of a passing agent. The TerminalWorld reference solutions are often
 wrong, so they are not a reliable signal on their own.
 
+**Update (A8, 2026-11-25):** 14 of these 23 reference solutions are labelled as partial by their own comments
+(for example "Partial solve 2: ..."), so their oracle failure is by construction. See `docs/a8-review.md`,
+finding 6.
+
 **a. The reference solution is wrong or fragile; agents pass (10 tasks).**
 
 | Task | Why the oracle failed | How an agent passed (DeepSeek / gpt-oss passes out of 2) |
