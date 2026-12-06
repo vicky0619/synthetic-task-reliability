@@ -4,7 +4,13 @@ Draft written 2026-11-19 from `docs/e1-settings.md`, `docs/e2-calibration.md`, `
 `docs/e7-sanity.md`, the results files in `results/`, and teammate docs on branch `p2` read at commit
 `19e6803` (`docs/data.md`, `docs/e5-e6-runs.md`, `docs/p2-handover.md`). The Data section (task sets,
 sampling, the exclusion list, the E7 sanity results) is drafted in `docs/data.md` on branch `p2`; this
-file only points to it. Items marked **[open]** are listed under "Still open" at the end.
+file only points to it. Unresolved items are listed under "Still open" at the end.
+Updated 2026-11-24 for the Qwen3.5-9B rerun on Modal (`results/e4_qwen3.5-9b.csv` at `6c0c591`) and
+2026-11-28 for the statistics of `analysis/a1_rank_agreement.py` (branch `p4-a1`) and the cost totals.
+
+**Frozen 2026-11-28.** The report text is maintained in the team Overleaf (`method.tex`, `ethics.tex`,
+and the Limitations section of the main file). This file is no longer updated; it is kept as the record
+of where each number in those sections comes from.
 
 ## Method
 
@@ -81,8 +87,11 @@ any recorded pass into a fail. The E2 calibration runs used the cap to match the
 - A trial with no reward at all (image build failure, verifier crash, no reward file) counts as
   **missing, not failed** (`analysis/load_results.py`, branch `p2`). Scores are per-task mean pass rates
   over the trials that have a reward.
-- Every analysis drops the tasks in the exclusion list described in the Data section. Where our results
-  are compared with the public runs, TB2 uses the 78 tasks whose environment still works
+- Every analysis drops the tasks in the exclusion list described in the Data section. The team uses
+  the 44-task list `tasks/exclude_analysis.txt` on `p3/analysis` (TerminalWorld 91 tasks left; `p2`
+  has used the same list since `3808e0e`). The earlier 56-task list (`p2` at `7226851`, TerminalWorld
+  77 scored) appears below only where the two differ. Where our
+  results are compared with the public runs, TB2 uses the 78 tasks whose environment still works
   (`tasks/tb2_unstable.txt` on branch `p2` lists the other 11).
 
 ### Calibration of our setup against the public runs (E2)
@@ -110,46 +119,65 @@ TerminalWorld; Nemotron tasks ship no reference solutions. See the Data section 
 
 ### Sandboxes
 
-Each trial runs in its own remote container. Every run whose results we use ran on Modal. Qwen3.5-9B's
-Nemotron and TerminalWorld runs (E4) first ran on Sail and were rerun on Modal with otherwise identical
-settings (jobs `nemotron__qwen3.5-9b__full-modal` and `terminalworld__qwen3.5-9b__full-modal`); the Sail
-results are kept only for comparison, in `results/e4_qwen3.5-9b.sail.csv`. A Sail round that filled E5/E6
-gaps (`rerun1`, `docs/p2-handover.md` on branch `p2`) was also discarded. The two providers are not
-interchangeable:
+Each trial runs in its own remote container on Modal, and every result we report comes from Modal.
+Qwen3.5-9B first ran Nemotron and TerminalWorld on a second provider, Sail. We reran both sets on Modal
+with otherwise identical settings (jobs `nemotron__qwen3.5-9b__full-modal`,
+`terminalworld__qwen3.5-9b__full-modal` and `terminalworld__qwen3.5-9b__full-rerun-modal`); the Modal
+results are `results/e4_qwen3.5-9b.csv`, and the Sail results are kept in
+`results/e4_qwen3.5-9b.sail.csv` only for the comparison below. A Sail round that filled E5/E6 gaps
+(`rerun1`, `docs/p2-handover.md` on branch `p2`) was discarded because Sail could not build some
+images. The two providers are not interchangeable:
 
-- Sail could not build some images: 8 TerminalWorld images not based on Debian, the TB2 `qemu-*` tasks,
-  and 5 TerminalWorld tasks that build on Modal (`tw_100459`, `tw_177860`, `tw_20074`, `tw_99185`,
-  `ImageBuildError`; `tw_488034`, `SailboxExecutionError`).
-- The 34 Nemotron `dependency_management` tasks verify only if the agent leaves a system-wide `pip`
-  installed (`docs/e7-sanity.md`, section 1). On Sail, Qwen3.5-9B has a reward on all 34 (7 passed); on
-  Modal it has 20 (4 passed), and the other models fewer (DeepSeek-V3.2 12, gpt-oss-120b 9, gpt-oss-20b 3).
-  These tasks are excluded from every analysis, so the difference does not reach the results.
-- Pass rates differ, though not significantly. On Nemotron, after exclusions, Modal scores Qwen3.5-9B
-  3.0 points higher than Sail on the 264 shared tasks (38.6% vs 35.8%, bootstrap 95% CI [-1.1, +7.2]);
-  on TerminalWorld the difference is -0.9 to +0.6 points depending on the exclusion list. On TB2 a
-  paired check points the same way: Sail about 4 points lower (CI includes zero; `results/sandbox_check/`,
-  branch `p2`).
-- The switch changes Qwen3.5-9B's rank on Nemotron. On the 259 tasks every A5 model shares, it scored
-  35.9% on Sail (3rd, behind gpt-oss-120b's 38.2%) and scores 39.0% on Modal (2nd). On TerminalWorld it
-  stays 2nd: 30.5% (47 of 154 trials) on Modal against gpt-oss-120b's 27.9% (43 of 154), on the same 77
-  tasks for every E4 model.
+- **Pass rates differ.** On the 264 Nemotron tasks both Qwen3.5-9B runs scored after exclusions, Modal
+  gives 38.6% against Sail's 35.6% (+3.0 points, bootstrap 95% CI over tasks [-1.1, +7.2]; 21 tasks
+  better on Modal, 13 on Sail). On TB2, the paired check on branch `p2` (`results/sandbox_check/`, 87
+  shared tasks) gives Modal 22.2% against Sail 17.8% (+4.4 points, CI about [-1.9, +11]). On
+  TerminalWorld the two agree within one point (30.5% against 29.9% on the 77 tasks left by the
+  56-task list; 31.1% against 31.7% on the 90 of the 91 tasks left by the 44-task list that both runs
+  scored). The Sail file used here already contains the 5 TerminalWorld tasks rerun on Modal (below).
+- **The difference is large enough to change a ranking.** On Nemotron, Qwen3.5-9B (38.6%, 264 tasks)
+  and gpt-oss-120b (38.5%, 260 tasks) are 0.1 points apart, and 39.0% against 38.2% on the 259 tasks
+  all four E4 models share. With the Sail results gpt-oss-120b ranked above Qwen3.5-9B; with the Modal
+  results the order reverses, so the two are effectively tied.
+- **Missing tasks differ.** 5 TerminalWorld tasks that ran on Modal for every other model produced no
+  reward for Qwen3.5-9B on Sail: four failed to build (`tw_100459`, `tw_177860`, `tw_20074`,
+  `tw_99185`, `ImageBuildError`) and one failed during execution (`tw_488034`,
+  `SailboxExecutionError`). Rerunning only these 5 on Modal (10 of 10 trials scored, 7 passed) already
+  swapped Qwen3.5-9B and gpt-oss-120b on TerminalWorld: 27.1% against 28.5% on the 72 tasks shared
+  before, 29.9% against 27.9% on all 77. Missing trials bias a ranking when the missing tasks are not a
+  random subset; DeepSeek-V3.2 passed each of these 5 at least once.
+- **Some verifiers depend on the provider.** The 34 Nemotron `dependency_management` tasks verify only
+  if the agent leaves a system-wide `pip` installed (`docs/e7-sanity.md`, section 1). On Sail,
+  Qwen3.5-9B had a reward on all 34 (7 passed); on Modal most trials of these tasks end without a
+  reward. These tasks are excluded from every analysis, so the difference does not reach the results.
+
+After the rerun, every E4 model is scored on the same TerminalWorld tasks (91 under the 44-task list, 77
+under the earlier 56-task list, 2 trials each). On Nemotron the four models are scored on 260 to 265 of
+the 265 tasks left after exclusions (259 shared); the gaps are trials that ended without a reward.
 
 ### Compute and cost
 
 Babel GPUs are free to the course (`docs/p2-handover.md`, branch `p2`). Paid resources were provider inference (Fireworks) and sandboxes
 (Modal, Sail).
 
+| Provider | Cost | Source |
+| --- | --- | --- |
+| Fireworks (inference), three accounts | $490.01 (158.95 + 165.53 + 165.53) | each account's dashboard, reported 2026-11-28 |
+| Modal (sandboxes), three workspaces | $609.25 (67.39 + 287.82 + 254.04) | dashboards; one of them `modal billing report --start 2026-11-01 --end 2026-11-29` |
+| Sail (sandboxes, discarded runs), two accounts | $68.81 (6.23 + 62.58) | $500 starting credit minus the balance on 2026-11-28 |
+| **Total** | **$1,168.07** (sandboxes 58%) | |
+
+These are account totals, so they include pilots, calibration, sanity checks and discarded runs. One
+Sail account was still being charged on 2026-11-28 (a sandbox left running), so its figure is a lower
+bound. Items that can be separated within these totals:
+
 | Item | Cost | Source |
 | --- | --- | --- |
 | gpt-oss-120b, Fireworks serverless, E4 (Nemotron + TerminalWorld) | $3.03 | sum of Harbor's `cost_usd` (the `cost` column of `results/e4_gpt-oss-120b.csv`) |
 | gpt-oss-120b, Fireworks serverless, E2 | $0.92 | same field, `docs/e2-calibration.md` |
 | DeepSeek-V3.2, Fireworks deployment, Nemotron 224 tasks | about $93 (87 min at about $64/h) | `docs/p2-handover.md` (branch `p2`) |
-| DeepSeek-V3.2, Fireworks deployment, other runs and tests | **[open]** | Fireworks dashboards |
 | Modal sandboxes, E7 sanity runs | $3.54 | `docs/e7-sanity.md` |
-| Modal sandboxes, "every run, including E4" on one member's workspace | $289 | `docs/p2-handover.md` (branch `p2`); whether it includes the `rerun2` round, billed to another workspace, is **[open]** |
-| Modal sandboxes, E2 and the other E4 runs | **[open]** | Modal dashboards |
-| Sail sandboxes, Qwen3.5-9B E4 first run (replaced) and `rerun1` (discarded) | **[open]** | Sail dashboard |
-| Modal sandboxes, Qwen3.5-9B E4 rerun | **[open]** | Modal dashboard |
+| Modal sandboxes, Qwen3.5-9B rerun on Modal (TerminalWorld and Nemotron) | $18.32 (10.43 + 7.89) | `modal billing report`, daily totals for 2026-11-21 and 11-22 |
 
 - Harbor's `cost_usd` prices cached input tokens at a lower cached-token rate (LiteLLM's price table).
   Most gpt-oss-120b input tokens were cache hits, so multiplying all tokens by the uncached list price
@@ -159,22 +187,27 @@ Babel GPUs are free to the course (`docs/p2-handover.md`, branch `p2`). Paid res
   the better estimate, but the final bill has not been read.
 - DeepSeek-V3.2 is billed by deployment hour, so the `cost` column in its results file does not reflect
   what it cost and must not be summed.
-- Trial wall time (start to finish, including environment setup and verification) in the E4 results files sums to 208 trial-hours over the four
-  models. It covers only the 1,836 trials with a reward; the 164 trials in the matching `.errors.csv`
-  files are not included, so total sandbox time was higher.
+- Trial wall time (start to finish, including environment setup and verification) in the E4 results
+  files sums to 204 trial-hours over the four models. It covers only the 1,829 trials with a reward;
+  the 171 trials in the matching `.errors.csv` files and the discarded Sail run are not included, so
+  total sandbox time was higher.
 
-### Statistical analysis (planned; code not written yet)
+### Statistical analysis
 
-- RQ1: for each pair of task sets, rank the models by mean per-task pass rate and compute Kendall's tau
-  and Spearman's rho, with 95% bootstrap confidence intervals from resampling tasks.
+- RQ1 (`analysis/a1_rank_agreement.py`, branch `p4-a1`): for each pair of task sets, rank the models
+  by mean per-task pass rate and compute Kendall's tau-b and Spearman's rho. Each set uses only the
+  tasks every compared model has a result for, and at most 3 trials per task (`--max-trials 3`,
+  because the public TB2 data has about 5). 95% percentile confidence intervals from 10,000 bootstrap
+  replicates (seed 13); each replicate resamples tasks within every set independently, with the same
+  resampled tasks for all models of that set. With 6 models one swapped pair moves tau by 2/15.
 - RQ2: flag broken synthetic tasks as too easy (every model passes), unsolvable (no model passes, then
   an LLM check and a hand check), loose tests (`nop` passes), or wrong tests (an LLM judge finds a
   mismatch between instruction and tests, then a hand check). Two people hand-label about 100 tasks; we
   report Cohen's kappa and the filters' precision and recall against those labels.
 - RQ3: remove flagged tasks and recompute RQ1. A task that every model passes, or every model fails,
   adds the same score to every model and cannot change a ranking, so removing it is reported as a cost
-  saving, separately from the effect on agreement. Any filter that uses cross-model solve rates
-  computes them from models held out of the RQ1 comparison.
+  saving, separately from the effect on agreement. Whether the filters that use cross-model solve
+  rates hold out the compared models was not found in the A7 code (branch `p4-a7`); see "Still open".
 
 ## Ethical Considerations
 
@@ -196,9 +229,9 @@ Babel GPUs are free to the course (`docs/p2-handover.md`, branch `p2`). Paid res
   (`run_with_vllm.sbatch`, branch `p2`), and the E5/E6 runs use the same script (`docs/e5-e6-runs.md`). The Week 1
   connectivity tests (`serve_model.sbatch`, `docs/babel.md`) exposed servers on the cluster network
   while they ran; they produced no reported results.
-- **Cost and energy.** Agent benchmarks are expensive: over 208 trial-hours of sandbox time for the four
+- **Cost and energy.** Agent benchmarks are expensive: over 204 trial-hours of sandbox time for the four
   E4 models alone, plus GPU time for the open models and an 8-GPU deployment for DeepSeek-V3.2.
-  Preempted jobs left sandboxes running after their trials ended (8 and 64 on Modal, 15 on Sail); they
+  Preempted jobs left sandboxes running after their trials ended (8, 64 and 16 on Modal, 15 on Sail); they
   were terminated, and every job is now followed by a check for such sandboxes. One goal of RQ3 is to
   show how much of this cost a smaller, filtered task set can save.
 - **Conflicts that affect fairness between models.** DeepSeek-V3.2 generated the Nemotron tasks and is
@@ -212,8 +245,9 @@ Babel GPUs are free to the course (`docs/p2-handover.md`, branch `p2`). Paid res
 
 ## Still open
 
-1. **Cost cells marked [open].** Each member reads their Fireworks, Modal and Sail dashboards for
-   November and fills the table.
-2. **GPU hours on Babel** for the open models (`sacct` per member), if the report gives compute in
+1. **Held-out models in the filters.** The A7 owner states whether filters that use cross-model solve
+   rates hold out the compared models (a TODO in the Overleaf Metric subsection).
+2. **Which Fireworks account hosted the DeepSeek-V3.2 deployment.** Does not change the totals.
+3. **GPU hours on Babel** for the open models (`sacct` per member), if the report gives compute in
    GPU-hours.
-3. **Disclosure of AI assistance** in the research process, if the course requires it.
+4. **Disclosure of AI assistance** in the research process, if the course requires it.
