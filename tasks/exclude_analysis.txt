@@ -1,0 +1,47 @@
+# Tasks dropped from every analysis (P3, docs/e7-sanity.md, Recommendation 1): no agent gets a reward
+# on them in our setup, or a pass means nothing. Tasks whose reference solution fails are NOT listed
+# here (agents pass many of them; docs/e7-sanity.md section 4). Format: <task_set>/<task_id>  # reason
+nemotron/easy__dependency_management_task_0151  # verifier_broken
+nemotron/easy__dependency_management_task_0369  # verifier_broken
+nemotron/easy__dependency_management_task_0715  # verifier_broken
+nemotron/easy__dependency_management_task_0885  # verifier_broken
+nemotron/easy__dependency_management_task_1593  # verifier_broken
+nemotron/easy__dependency_management_task_1662  # verifier_broken
+nemotron/easy__dependency_management_task_2474  # verifier_broken
+nemotron/easy__dependency_management_task_2730  # verifier_broken
+nemotron/easy__dependency_management_task_2959  # verifier_broken
+nemotron/easy__dependency_management_task_3033  # verifier_broken
+nemotron/easy__dependency_management_task_3037  # verifier_broken
+nemotron/easy__dependency_management_task_3105  # verifier_broken
+nemotron/easy__dependency_management_task_3294  # verifier_broken
+nemotron/easy__dependency_management_task_4745  # verifier_broken
+nemotron/easy__dependency_management_task_4812  # verifier_broken
+nemotron/easy__dependency_management_task_4917  # verifier_broken
+nemotron/easy__dependency_management_task_4979  # verifier_broken
+nemotron/medium__debugging_task_0088  # noop_pass
+nemotron/medium__dependency_management_task_0376  # verifier_broken
+nemotron/medium__dependency_management_task_0741  # verifier_broken
+nemotron/medium__dependency_management_task_0758  # verifier_broken
+nemotron/medium__dependency_management_task_1187  # verifier_broken
+nemotron/medium__dependency_management_task_1258  # verifier_broken
+nemotron/medium__dependency_management_task_2058  # verifier_broken
+nemotron/medium__dependency_management_task_2327  # verifier_broken
+nemotron/medium__dependency_management_task_2715  # verifier_broken
+nemotron/medium__dependency_management_task_2814  # verifier_broken
+nemotron/medium__dependency_management_task_3634  # verifier_broken
+nemotron/medium__dependency_management_task_3735  # verifier_broken
+nemotron/medium__dependency_management_task_4156  # verifier_broken
+nemotron/medium__dependency_management_task_4404  # verifier_broken
+nemotron/medium__dependency_management_task_4641  # verifier_broken
+nemotron/medium__dependency_management_task_4797  # verifier_broken
+nemotron/medium__dependency_management_task_4910  # verifier_broken
+nemotron/medium__dependency_management_task_4958  # verifier_broken
+terminalworld/tw_247983  # build_fail
+terminalworld/tw_304271  # build_fail
+terminalworld/tw_332013  # build_fail
+terminalworld/tw_593620  # build_fail
+terminalworld/tw_678026  # build_fail
+terminalworld/tw_744060  # build_fail
+terminalworld/tw_24507  # terminus_setup_timeout
+terminalworld/tw_291556  # terminus_no_tmux
+terminalworld/tw_425218  # terminus_no_tmux

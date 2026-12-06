@@ -1,0 +1,82 @@
+nop: {agent: nop}
+# Runs each task's reference solution. Nemotron tasks ship without one, so it is not run there.
+oracle: {agent: oracle, task_sets: [tb2, terminalworld]}
+# <alias>:
+#   model_name: <LiteLLM slug>
+#   api_base: <optional>
+#   model_info: {max_input_tokens: <n>, max_output_tokens: <n>}   # Babel models
+#   usd_per_mtok_in: <price>
+#   usd_per_mtok_out: <price>
+#   proxy: <piloted alias, only for models not in the pilot>
+#   task_sets: [<task_set>, ...]     # optional: run only on these sets (default: all)
+#   public_sets: [<task_set>, ...]   # optional: results for these sets come from public data,
+#                                    # so no job is generated and no cost is estimated
+
+# Babel-served open models (vLLM on Babel, reached through an SSH tunnel; see docs/babel.md).
+# E5/E6 matched pair: qwen3-8b and nemotron-terminal-8b MUST share every setting.
+# Context 40960 = Qwen3-8B's native window and the eval setting of Pi et al. 2026 (arXiv 2602.21193,
+# the run that gives Nemotron-Terminal-8B 13.0% on TB2). Serve with MAX_MODEL_LEN=40960.
+# Harbor sends no max_tokens on chat completions, so vLLM lets a reply use whatever context is left;
+# max_output_tokens only sets Terminus-2's "output too long" message.
+# Verified through Terminus-2 (tw_39289). vLLM --reasoning-parser qwen3.
+qwen3-8b:
+  model_name: openai/Qwen/Qwen3-8B
+  api_base: http://localhost:8001/v1
+  model_info: {max_input_tokens: 40960, max_output_tokens: 32768}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
+# Same settings as qwen3-8b (matched pair). vLLM --reasoning-parser qwen3.
+nemotron-terminal-8b:
+  model_name: openai/nvidia/Nemotron-Terminal-8B
+  api_base: http://localhost:8002/v1
+  model_info: {max_input_tokens: 40960, max_output_tokens: 32768}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
+# E5 (TB2, P2) and E4 (synthetic sets, P1). Not in the public TB2 data. Thinking model with a hybrid
+# (Gated DeltaNet) attention stack, so long context is cheap: serve with MAX_MODEL_LEN=131072 to match the
+# 131K window of the other open models. Checkpoint is image-text-to-text; we send text only.
+# vLLM --reasoning-parser qwen3.
+qwen3.5-9b:
+  model_name: openai/Qwen/Qwen3.5-9B
+  api_base: http://localhost:8005/v1
+  model_info: {max_input_tokens: 131072, max_output_tokens: 32768}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
+# Chat completion only, NOT yet run through Terminus-2. vLLM --reasoning-parser openai_gptoss.
+# Full 131K context to match the public TB2 run (Together AI; LiteLLM lists 131072 in and out).
+# Serve with MAX_MODEL_LEN=131072 (see docs/babel.md).
+gpt-oss-20b:
+  model_name: openai/openai/gpt-oss-20b
+  api_base: http://localhost:8003/v1
+  model_info: {max_input_tokens: 131072, max_output_tokens: 131072}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
+  public_sets: [tb2]
+# Chat completion only, NOT yet run through Terminus-2. No reasoning parser (non-thinking model).
+qwen3-coder-30b:
+  model_name: openai/Qwen/Qwen3-Coder-30B-A3B-Instruct
+  api_base: http://localhost:8004/v1
+  model_info: {max_input_tokens: 32768, max_output_tokens: 4096}
+  usd_per_mtok_in: 0
+  usd_per_mtok_out: 0
+
+# Inference-provider models.
+# Fireworks serverless. Calibrated against the public TB2 run in docs/e2-calibration.md, so TB2 comes
+# from public data. model_info = LiteLLM's values for this Fireworks slug (the E2 setting).
+gpt-oss-120b:
+  model_name: fireworks_ai/accounts/fireworks/models/gpt-oss-120b
+  model_info: {max_input_tokens: 131072, max_output_tokens: 32768}
+  usd_per_mtok_in: 0.15
+  usd_per_mtok_out: 0.60
+  public_sets: [tb2]
+# Fireworks on-demand deployment only (no serverless). Run with scripts/run_fireworks_deployment.py,
+# which creates the deployment, fills in model_name, and deletes it afterwards. make_job.py skips it.
+# Thinking mode is on by default, as in the public TB2 run (DeepSeek API). model_info = LiteLLM's
+# values for deepseek/deepseek-v3.2, the slug of the public run.
+deepseek-v3.2:
+  model_name: fireworks_ai/accounts/<account>/deployments/<set by run_fireworks_deployment.py>
+  fireworks_base_model: accounts/fireworks/models/deepseek-v3p2
+  fireworks_shape: accounts/fireworks/deploymentShapes/deepseek-v3p2-throughput   # 8x H200, FP8
+  model_info: {max_input_tokens: 163840, max_output_tokens: 163840}
+  usd_per_hour: 64   # 8 GPUs x $8; per-token prices do not apply
+  public_sets: [tb2]

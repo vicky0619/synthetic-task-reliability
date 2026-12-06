@@ -1,0 +1,30 @@
+job_name: tb2__nemotron-terminal-8b__pilot
+n_attempts: 1
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/nvidia/Nemotron-Terminal-8B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8002/v1
+    model_info:
+      max_input_tokens: 40960
+      max_output_tokens: 32768
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - cancel-async-tasks
+  - custom-memory-heap-crash
+  - model-extraction-relu-logits
+  - polyglot-c-py
+  - polyglot-rust-c
+  - protein-assembly
+  - pypi-server
+  - pytorch-model-recovery
+  - query-optimize
+  - torch-tensor-parallelism

@@ -1,0 +1,6 @@
+baseline,pair,n_models,n_tasks,tau,tau_lo,tau_hi,p_perm
+floor,random-tb2,6,,0.0000,-0.6901,0.6901,
+proxy,e8-tb2,6,175/78,0.2760,0.0667,0.4667,0.2917
+set,nemotron-tb2,6,258/78,0.9661,0.6000,1.0000,0.0028
+set,terminalworld-tb2,6,91/78,0.9661,0.6000,1.0000,0.0028
+ceiling,tb2half-tb2half,6,39/39,0.8571,0.7333,1.0000,

@@ -1,0 +1,5 @@
+model,task_set,task_id,exception_type
+nop,nemotron,easy__dependency_management_task_0885,RewardFileNotFoundError
+nop,terminalworld,tw_165299,RuntimeError
+nop,terminalworld,tw_744060,RuntimeError
+nop,terminalworld,tw_479372,RuntimeError

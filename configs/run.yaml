@@ -1,0 +1,13 @@
+environment: {type: modal}   # confirmed before the pilot
+n_concurrent_trials: 16
+retry: {max_retries: 2}
+# Limits follow Terminus-2 defaults and each task's own timeout, to match the public TB2 runs.
+agent:
+  name: terminus-2
+  # Public TB2 runs used Harbor <= 0.1.44, where Terminus-2 defaulted to temperature 0.7.
+  # Harbor 0.25.0 leaves it unset (backend default), so set it explicitly. See docs/e1-settings.md.
+  kwargs: {temperature: 0.7}
+trials: {tb2: 3, terminalworld: 2, nemotron: 1}
+planned_tasks: {tb2: 89, terminalworld: 100, nemotron: 300}
+credit_usd: {inference: 0, sandbox: 0}   # set before the pilot
+sandbox_usd_per_hour: 0.13   # Modal, measured in E7 ($3.54 / 27.6 sandbox-hours)

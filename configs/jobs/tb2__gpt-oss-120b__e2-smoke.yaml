@@ -1,0 +1,18 @@
+job_name: tb2__gpt-oss-120b__e2-smoke
+n_attempts: 1
+n_concurrent_trials: 8
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: fireworks_ai/accounts/fireworks/models/gpt-oss-120b
+  kwargs:
+    temperature: 0.7
+    max_turns: 200
+datasets:
+- name: terminal-bench
+  version: '2.0'
+  task_names:
+  - bn-fit-modify

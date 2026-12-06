@@ -1,0 +1,15 @@
+bn-fit-modify
+build-pmars
+chess-best-move
+count-dataset-tokens
+crack-7z-hash
+large-scale-text-editing
+largest-eigenval
+merge-diff-arc-agi-task
+path-tracing-reverse
+prove-plus-comm
+rstan-to-pystan
+sam-cell-seg
+sqlite-with-gcov
+torch-pipeline-parallelism
+winning-avg-corewars

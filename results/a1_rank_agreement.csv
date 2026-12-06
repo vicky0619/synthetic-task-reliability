@@ -1,0 +1,4 @@
+pair,subset,n_models,n_tasks,tau,tau_lo,tau_hi,rho,rho_lo,rho_hi,swapped
+nemotron-terminalworld,main,6,258/91,0.8667,0.6000,1.0000,0.9429,0.7537,1.0000,gpt-oss-20b>qwen3-8b (+0.151 / -0.033)
+nemotron-tb2,main,6,258/78,0.9661,0.6000,1.0000,0.9856,0.7714,1.0000,
+terminalworld-tb2,main,6,91/78,0.9661,0.6000,1.0000,0.9856,0.7714,1.0000,

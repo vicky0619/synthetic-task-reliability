@@ -1,0 +1,17 @@
+# A8 (docs/a8-review.md): sampled tasks with a task defect. Same format as tasks/exclude_analysis.txt.
+# Not a full audit: 20 tasks were read, selected because they looked suspicious.
+terminalworld/tw_570064  # test_broken
+nemotron/medium__scientific_computing_task_2493  # test_broken
+nemotron/medium__data_processing_task_2473  # test_broken
+nemotron/medium__scientific_computing_task_2336  # test_broken
+nemotron/easy__scientific_computing_task_4497  # test_broken
+terminalworld/tw_7829  # test_too_strict
+terminalworld/tw_8593  # test_too_strict
+terminalworld/tw_474864  # test_too_strict
+terminalworld/tw_296822  # test_too_strict
+terminalworld/tw_513637  # test_too_strict
+terminalworld/tw_684031  # test_too_loose
+terminalworld/tw_582345  # test_too_loose
+terminalworld/tw_717308  # instruction_unclear
+terminalworld/tw_768161  # instruction_unclear
+terminalworld/tw_312373  # environment_bug

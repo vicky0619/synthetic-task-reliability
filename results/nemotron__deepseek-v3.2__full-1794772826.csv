@@ -1,0 +1,3 @@
+model,task_set,task_id,trial,pass,tokens_in,tokens_out,wall_time,cost
+deepseek-v3.2,nemotron,easy__debugging_task_2090,1,0,281320,43108,572.2,0.15850828
+deepseek-v3.2,nemotron,easy__debugging_task_4423,1,0,166927,16078,195.7,0.0792288

@@ -1,0 +1,7 @@
+row,n_models,n_tasks,tau,tau_lo,tau_hi,share_gt0
+nemotron,6,39/39,0.7857,0.4472,1.0000,
+terminalworld,6,39/39,0.8667,0.6000,1.0000,
+ceiling,6,39/39,0.8571,0.7333,1.0000,
+nemotron-ceiling,6,39/39,-0.0433,-0.4070,0.2328,0.2956
+terminalworld-ceiling,6,39/39,0.0000,-0.1766,0.2667,0.4788
+terminalworld-nemotron,6,39/39,0.1118,-0.2667,0.4661,0.6527

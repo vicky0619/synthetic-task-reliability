@@ -1,0 +1,46 @@
+job_name: nemotron__qwen3-8b__full-rerun1-n1
+n_attempts: 1
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/Qwen/Qwen3-8B
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8001/v1
+    model_info:
+      max_input_tokens: 40960
+      max_output_tokens: 32768
+datasets:
+- path: data/tasks/nemotron
+  task_names:
+  - easy__dependency_management_task_1593
+  - easy__dependency_management_task_2959
+  - easy__dependency_management_task_3294
+  - easy__dependency_management_task_4812
+  - easy__dependency_management_task_4917
+  - medium__dependency_management_task_0758
+  - medium__dependency_management_task_1258
+  - medium__dependency_management_task_2715
+  - medium__dependency_management_task_2814
+  - medium__dependency_management_task_3634
+  - medium__dependency_management_task_4156
+  - medium__dependency_management_task_4404
+  - medium__dependency_management_task_4641
+  - medium__security_task_3514
+  - medium__software_engineering_task_0712
+  - medium__software_engineering_task_0937
+  - medium__software_engineering_task_1024
+  - medium__software_engineering_task_1171
+  - medium__software_engineering_task_1570
+  - medium__software_engineering_task_1723
+  - medium__software_engineering_task_2241
+  - medium__software_engineering_task_2608
+  - medium__software_engineering_task_2615
+  - medium__software_engineering_task_2878
+  - medium__software_engineering_task_3094
+  - medium__software_engineering_task_4133
+  - medium__software_engineering_task_4806

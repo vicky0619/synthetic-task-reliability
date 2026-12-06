@@ -1,0 +1,29 @@
+job_name: terminalworld__gpt-oss-20b__pilot
+n_attempts: 1
+n_concurrent_trials: 16
+retry:
+  max_retries: 2
+environment:
+  type: modal
+agents:
+- name: terminus-2
+  model_name: openai/openai/gpt-oss-20b
+  kwargs:
+    temperature: 0.7
+    api_base: http://localhost:8003/v1
+    model_info:
+      max_input_tokens: 131072
+      max_output_tokens: 131072
+datasets:
+- path: data/tasks/terminalworld
+  task_names:
+  - tw_165299
+  - tw_39289
+  - tw_474864
+  - tw_479372
+  - tw_486982
+  - tw_507605
+  - tw_522753
+  - tw_717308
+  - tw_744060
+  - tw_768161
